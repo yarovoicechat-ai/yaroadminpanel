@@ -46,10 +46,12 @@ import {
     Layers,
     Plus,
     Boxes,
-    ShoppingBag
+    ShoppingBag,
+    Users
 } from "lucide-react";
 import { toast } from 'sonner';
 import { apiClient } from '@/lib/apiClient';
+import { BulkDispatchCenter } from '@/components/broadcast/BulkDispatchCenter';
 
 interface AssetOption {
     _id: string;
@@ -103,6 +105,12 @@ interface GrantHistoryItem {
         expiresAt?: string;
         remainingQuantity?: number;
         grants?: any[];
+        assets?: any[];
+        targetLabel?: string;
+        stats?: {
+            totalTargeted?: number;
+            assetsGranted?: number;
+        };
         message?: string;
     };
     createdAt: string;
@@ -180,7 +188,7 @@ export default function AssetDistributionPage() {
     const isOperator = ['operator', 'superAdmin', 'super-admin'].includes(currentRole);
 
     // Active Navigation Sub-Tab
-    const [activeTab, setActiveTab] = useState<'grant' | 'allocate' | 'quotas' | 'history'>('grant');
+    const [activeTab, setActiveTab] = useState<'grant' | 'bulk' | 'allocate' | 'quotas' | 'history'>('grant');
 
     // Catalog & Quota State
     const [assets, setAssets] = useState<AssetOption[]>([]);
@@ -610,6 +618,16 @@ export default function AssetDistributionPage() {
                     <span>Grant Assets to User ({grantCart.length} Selected)</span>
                 </Button>
 
+                <Button
+                    size="sm"
+                    variant={activeTab === 'bulk' ? 'default' : 'ghost'}
+                    onClick={() => setActiveTab('bulk')}
+                    className={`gap-1.5 text-xs font-semibold ${activeTab === 'bulk' ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md' : 'text-indigo-300 hover:text-white hover:bg-indigo-500/10'}`}
+                >
+                    <Users className="h-4 w-4" />
+                    <span>Bulk Send by Role / Group</span>
+                </Button>
+
                 {isOwner && (
                     <>
                         <Button
@@ -644,6 +662,15 @@ export default function AssetDistributionPage() {
                     <span>Grant History & Logs</span>
                 </Button>
             </div>
+
+            {/* TAB 1B: BULK SEND BY ROLE / GROUP (All Users / Hosts / Staff / Specific Roles) */}
+            {activeTab === 'bulk' && (
+                <BulkDispatchCenter
+                    defaultMode="asset"
+                    compactHeader
+                    onDispatchSuccess={fetchHistory}
+                />
+            )}
 
             {/* TAB 1: GRANT ASSET TO USER (Supports Multi-Gift Selection!) */}
             {activeTab === 'grant' && (
@@ -1366,15 +1393,31 @@ export default function AssetDistributionPage() {
                                                 {new Date(item.createdAt).toLocaleString()}
                                             </TableCell>
                                             <TableCell className="font-bold text-purple-300">
-                                                {item.newValue?.assetName || (item.newValue?.grants?.map((g: any) => g.assetName).join(', ')) || 'Asset'}
+                                                {item.newValue?.assetName
+                                                    || (item.newValue?.assets?.map((a: any) => a.assetName).join(', '))
+                                                    || (item.newValue?.grants?.map((g: any) => g.assetName).join(', '))
+                                                    || 'Asset'}
                                             </TableCell>
                                             <TableCell>
-                                                <span className="font-semibold text-slate-200">
-                                                    {item.newValue?.userName || item.target}
-                                                </span>
-                                                <span className="text-[10px] text-slate-500 ml-1.5 font-mono">
-                                                    (ID: {item.newValue?.userNumericId || 'N/A'})
-                                                </span>
+                                                {item.action === 'BULK_GRANT_ASSET' ? (
+                                                    <div className="flex flex-wrap items-center gap-1.5">
+                                                        <Badge className="bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-[10px]">
+                                                            BULK: {item.newValue?.targetLabel || item.target}
+                                                        </Badge>
+                                                        <span className="text-[10px] text-emerald-400 font-mono">
+                                                            ({item.newValue?.stats?.totalTargeted || 0} users)
+                                                        </span>
+                                                    </div>
+                                                ) : (
+                                                    <>
+                                                        <span className="font-semibold text-slate-200">
+                                                            {item.newValue?.userName || item.target}
+                                                        </span>
+                                                        <span className="text-[10px] text-slate-500 ml-1.5 font-mono">
+                                                            (ID: {item.newValue?.userNumericId || 'N/A'})
+                                                        </span>
+                                                    </>
+                                                )}
                                             </TableCell>
                                             <TableCell>
                                                 <Badge className="bg-purple-500/20 text-purple-300 border border-purple-500/30 text-[10px]">

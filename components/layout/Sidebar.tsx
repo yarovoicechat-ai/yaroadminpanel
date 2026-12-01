@@ -177,7 +177,7 @@ const managementSidebarSections: SidebarSection[] = [
         category: 'Notifications',
         items: [
             { name: 'Events', href: '/events', icon: Calendar, category: 'Notifications' },
-            { name: 'System Messages', href: '/messages/system', icon: MessageSquare, category: 'Notifications' },
+            { name: 'Bulk Broadcast & Messages', href: '/messages/system', icon: MessageSquare, category: 'Notifications' },
             { name: 'Activity Messages', href: '/messages/activity', icon: Bell, category: 'Notifications' },
             { name: 'Staff Approval Requests', href: '/verification/requests', icon: FileCheck, category: 'Notifications' }
         ]
@@ -305,7 +305,8 @@ const adminSidebarSections: SidebarSection[] = [
             {
                 name: 'Country Manager', icon: Globe, category: 'Users', submenu: [{ name: 'Create', href: '/country-managers/create' }, { name: 'Requests', href: '/country-managers/request' }, { name: 'List', href: '/country-managers' }, { name: 'Referral Links', href: '/referrals/links' }]
             },
-            { name: 'State Manager', icon: Globe, category: 'Users', submenu: [{ name: 'Create', href: '/state-managers/create' }, { name: 'Requests', href: '/state-managers/request' }, { name: 'List', href: '/state-managers' }, { name: 'Referral Links', href: '/referrals/links' }]
+            {
+                name: 'State Manager', icon: Globe, category: 'Users', submenu: [{ name: 'Create', href: '/state-managers/create' }, { name: 'Requests', href: '/state-managers/request' }, { name: 'List', href: '/state-managers' }, { name: 'Referral Links', href: '/referrals/links' }]
             },
             {
                 name: 'Operator',
@@ -397,7 +398,7 @@ const adminSidebarSections: SidebarSection[] = [
             { name: 'Banned Users Directory', href: '/bans/users', icon: UserX, category: 'Notifications' },
             { name: 'Ban History Audit', href: '/bans/history', icon: History, category: 'Notifications' },
             { name: 'Event', href: '/events', icon: Calendar, category: 'Notifications' },
-            { name: 'System Message', href: '/messages/system', icon: MessageSquare, category: 'Notifications' },
+            { name: 'Bulk Broadcast & Messages', href: '/messages/system', icon: MessageSquare, category: 'Notifications' },
             { name: 'Activity', href: '/messages/activity', icon: Bell, category: 'Notifications' },
             {
                 name: 'Verification Management',
@@ -639,7 +640,8 @@ export default function Sidebar() {
 
     const filteredSections = activeSections.map(section => {
         if (!hasDynamicMenu(section.category) && !section.items.some(item => item.href === '/team' && isRouteAllowed(user?.role || 'user', '/team'))) return null;
-        // Admin allowed staff referral links
+        // Admin allowed staff referral links
+
         if (user?.role === 'admin' && section.title.toUpperCase() === 'USER REFER & EARN') return null;
 
         const roleStr = user?.role ? String(user.role).toLowerCase().replace(/[-_]/g, '') : '';
