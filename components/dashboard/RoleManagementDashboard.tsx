@@ -140,12 +140,12 @@ export function RoleManagementDashboard() {
       apiClient.get<any[]>(API_ENDPOINTS.DASHBOARD.COIN_DISTRIBUTION).catch(() => null),
     ]);
 
-    if (statsRes?.data) setStats(statsRes.data);
-    if (profileRes?.data) setProfile(profileRes.data);
-    if (revenueRes?.data) setRevenueData(revenueRes.data);
-    if (earningsRes?.data) setEarningsData(earningsRes.data);
-    if (callsRes?.data) setCallData(callsRes.data);
-    if (distributionRes?.data) setDistributionData(distributionRes.data);
+    if (statsRes?.data && typeof statsRes.data === 'object') setStats(statsRes.data);
+    if (profileRes?.data && typeof profileRes.data === 'object') setProfile(profileRes.data);
+    setRevenueData(Array.isArray(revenueRes?.data) ? revenueRes.data : []);
+    setEarningsData(Array.isArray(earningsRes?.data) ? earningsRes.data : []);
+    setCallData(Array.isArray(callsRes?.data) ? callsRes.data : []);
+    setDistributionData(Array.isArray(distributionRes?.data) ? distributionRes.data : []);
     setLastUpdated(new Date());
     setLoading(false);
     setRefreshing(false);
@@ -166,9 +166,10 @@ export function RoleManagementDashboard() {
   const initials = displayName.split(' ').filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('') || 'YA';
 
   const earnings = useMemo(
-    () => [...earningsData].sort((a, b) => String(a.date).localeCompare(String(b.date))),
+    () => (Array.isArray(earningsData) ? [...earningsData] : []).sort((a, b) => String(a?.date || '').localeCompare(String(b?.date || ''))),
     [earningsData],
   );
+  const safeCallData = Array.isArray(callData) ? callData : [];
   const sumPeriod = (fromEnd: number, count: number) => earnings
     .slice(Math.max(0, earnings.length - fromEnd), Math.max(0, earnings.length - fromEnd + count))
     .reduce((total, item) => total + numberValue(item.earnings), 0);
@@ -206,7 +207,7 @@ export function RoleManagementDashboard() {
       base.push(
         { label: 'Active Hosts', value: numberValue(stats.activeHosts), hint: 'Approved hosts', gradient: 'from-indigo-500/20 to-violet-500/5', glow: 'text-indigo-400 border-indigo-500/30', icon: BadgeCheck },
         { label: 'Hosts Active Today', value: numberValue(stats.stats?.uniqueHostsActiveToday), hint: 'Hosting activity today', gradient: 'from-teal-500/20 to-emerald-500/5', glow: 'text-teal-400 border-teal-500/30', icon: Activity },
-        { label: 'Live Sessions (7 days)', value: callData.reduce((sum, row) => sum + numberValue(row.sessions), 0), hint: `${callData.reduce((sum, row) => sum + numberValue(row.duration), 0)} live minutes`, gradient: 'from-pink-500/20 to-rose-500/5', glow: 'text-pink-400 border-pink-500/30', icon: Phone },
+        { label: 'Live Sessions (7 days)', value: safeCallData.reduce((sum, row) => sum + numberValue(row?.sessions), 0), hint: `${safeCallData.reduce((sum, row) => sum + numberValue(row?.duration), 0)} live minutes`, gradient: 'from-pink-500/20 to-rose-500/5', glow: 'text-pink-400 border-pink-500/30', icon: Phone },
       );
     }
 

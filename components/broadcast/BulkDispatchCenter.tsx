@@ -309,8 +309,17 @@ export function BulkDispatchCenter({
     try {
       setLoadingPreview(true);
       const res = await apiClient.post<AudiencePreview>('/api/admin/broadcast/preview', audiencePayload);
-      if (res.success && res.data) {
-        setPreview(res.data);
+      if (res?.success && res?.data && typeof res.data === 'object') {
+        setPreview({
+          targetType: String(res.data.targetType || audiencePayload.targetType || 'all_everyone'),
+          targetRoles: Array.isArray(res.data.targetRoles) ? res.data.targetRoles : [],
+          targetLabel: String(res.data.targetLabel || 'Selected Audience'),
+          totalCount: Number(res.data.totalCount || 0),
+          fcmReadyCount: Number(res.data.fcmReadyCount || 0),
+          onlineCount: Number(res.data.onlineCount || 0),
+          roleBreakdown: Array.isArray(res.data.roleBreakdown) ? res.data.roleBreakdown : [],
+          sampleUsers: Array.isArray(res.data.sampleUsers) ? res.data.sampleUsers : [],
+        });
       }
     } catch (err: any) {
       console.warn('Audience preview notice:', err?.message);
@@ -331,10 +340,11 @@ export function BulkDispatchCenter({
     try {
       setLoadingCatalog(true);
       const res = await apiClient.get<any>('/api/store/asset-catalog');
-      if (res.success && res.data) {
+      if (res?.success && res?.data) {
         // Exclude Unique ID items from bulk grants (must be 1-to-1)
-        const list = (res.data.assets || []).filter(
-          (item: AssetCatalogItem) => String(item.category || '').trim() !== 'Unique ID'
+        const rawAssets = Array.isArray(res.data.assets) ? res.data.assets : [];
+        const list = rawAssets.filter(
+          (item: AssetCatalogItem) => item && String(item.category || '').trim() !== 'Unique ID'
         );
         setCatalog(list);
       }
@@ -350,9 +360,18 @@ export function BulkDispatchCenter({
     try {
       setLoadingHistory(true);
       const res = await apiClient.get<any>(`/api/admin/broadcast/history?kind=${historyFilter}&limit=50`);
-      if (res.success && res.data) {
-        setHistory(res.data.items || []);
-        if (res.data.summary) setHistorySummary(res.data.summary);
+      if (res?.success && res?.data) {
+        setHistory(Array.isArray(res.data.items) ? res.data.items : []);
+        if (res.data.summary && typeof res.data.summary === 'object') {
+          setHistorySummary({
+            totalBroadcasts: Number(res.data.summary.totalBroadcasts || 0),
+            messageBroadcasts: Number(res.data.summary.messageBroadcasts || 0),
+            assetBroadcasts: Number(res.data.summary.assetBroadcasts || 0),
+            totalNotificationsDelivered: Number(res.data.summary.totalNotificationsDelivered || 0),
+            totalPushSuccess: Number(res.data.summary.totalPushSuccess || 0),
+            totalAssetsGranted: Number(res.data.summary.totalAssetsGranted || 0),
+          });
+        }
       }
     } catch (err: any) {
       console.warn('Broadcast history notice:', err?.message);
@@ -760,7 +779,7 @@ export function BulkDispatchCenter({
               </div>
 
               {/* Role Breakdown Pills */}
-              {preview && preview.roleBreakdown.length > 0 && (
+              {Array.isArray(preview?.roleBreakdown) && preview.roleBreakdown.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5">
                   {preview.roleBreakdown.slice(0, 6).map((item) => (
                     <Badge
@@ -951,7 +970,7 @@ export function BulkDispatchCenter({
                   </div>
                 </div>
 
-                {preview && preview.sampleUsers.length > 0 && (
+                {Array.isArray(preview?.sampleUsers) && preview.sampleUsers.length > 0 && (
                   <div className="space-y-1.5">
                     <p className="text-[10px] font-semibold text-slate-400 uppercase">
                       Sample Recipients
@@ -1352,7 +1371,7 @@ export function BulkDispatchCenter({
                               : 'bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px]'
                         }
                       >
-                        {item.status.toUpperCase()}
+                        {String(item?.status || 'completed').toUpperCase()}
                       </Badge>
                     </div>
                     <span className="text-[11px] text-slate-500 font-mono">

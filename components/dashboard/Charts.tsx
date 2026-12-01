@@ -22,7 +22,7 @@ const tooltipStyle = {
 };
 
 export function RevenueChart({ data = [] }: ChartProps) {
-    if (!data || data.length === 0) return <div className="flex items-center justify-center h-full text-slate-500 text-xs font-medium">No revenue data available</div>;
+    if (!Array.isArray(data) || data.length === 0) return <div className="flex items-center justify-center h-full text-slate-500 text-xs font-medium">No revenue data available</div>;
     return (
         <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={data}>
@@ -46,7 +46,7 @@ export function RevenueChart({ data = [] }: ChartProps) {
 }
 
 export function EarningsChart({ data = [] }: ChartProps) {
-    if (!data || data.length === 0) return <div className="flex items-center justify-center h-full text-slate-500 text-xs font-medium">No earnings data recorded</div>;
+    if (!Array.isArray(data) || data.length === 0) return <div className="flex items-center justify-center h-full text-slate-500 text-xs font-medium">No earnings data recorded</div>;
     return (
         <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data}>
@@ -71,7 +71,7 @@ export function EarningsChart({ data = [] }: ChartProps) {
 }
 
 export function LiveChart({ data = [] }: ChartProps) {
-    if (!data || data.length === 0) return <div className="flex items-center justify-center h-full text-slate-500 text-xs font-medium">No live activity data</div>;
+    if (!Array.isArray(data) || data.length === 0) return <div className="flex items-center justify-center h-full text-slate-500 text-xs font-medium">No live activity data</div>;
     return (
         <ResponsiveContainer width="100%" height="100%">
             <LineChart data={data}>
@@ -89,7 +89,7 @@ export function LiveChart({ data = [] }: ChartProps) {
 }
 
 export function DistributionChart({ data = [] }: ChartProps) {
-    if (!data || data.length === 0) return <div className="flex items-center justify-center h-full text-slate-500 text-xs font-medium">No distribution data</div>;
+    if (!Array.isArray(data) || data.length === 0) return <div className="flex items-center justify-center h-full text-slate-500 text-xs font-medium">No distribution data</div>;
     return (
         <ResponsiveContainer width="100%" height="100%">
             <PieChart>
