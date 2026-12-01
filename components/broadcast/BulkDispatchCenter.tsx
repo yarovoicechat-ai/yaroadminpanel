@@ -1189,16 +1189,16 @@ export function BulkDispatchCenter({
                           ))}
                         </div>
 
-                        <label className="flex items-center gap-1.5 cursor-pointer text-[11px] text-slate-300">
+                        <label className={`flex items-center gap-1.5 cursor-pointer text-[11px] font-semibold ${entry.autoEquip ? 'text-emerald-400' : 'text-slate-400'}`}>
                           <input
                             type="checkbox"
                             checked={entry.autoEquip}
                             onChange={(e) =>
                               updateCartItem(entry.asset._id, { autoEquip: e.target.checked })
                             }
-                            className="accent-purple-500"
+                            className="accent-emerald-500"
                           />
-                          Auto-Equip
+                          Auto-Active (Equip Immediately)
                         </label>
                       </div>
                     </div>

@@ -987,10 +987,10 @@ export default function AssetDistributionPage() {
                                                             id={`autoEquip-${item.id}`}
                                                             checked={item.autoEquip}
                                                             onChange={(e) => handleUpdateCartItem(item.id, 'autoEquip', e.target.checked)}
-                                                            className="rounded border-slate-700 bg-slate-950 text-purple-600 focus:ring-purple-500"
+                                                            className="rounded border-slate-700 bg-slate-950 text-emerald-500 accent-emerald-500 focus:ring-emerald-500"
                                                         />
-                                                        <label htmlFor={`autoEquip-${item.id}`} className="text-[11px] text-slate-400 cursor-pointer">
-                                                            Auto-equip on profile
+                                                        <label htmlFor={`autoEquip-${item.id}`} className={`text-[11px] font-semibold cursor-pointer ${item.autoEquip ? 'text-emerald-400' : 'text-slate-400'}`}>
+                                                            Auto-Active (Equip Immediately)
                                                         </label>
                                                     </div>
                                                 </div>
