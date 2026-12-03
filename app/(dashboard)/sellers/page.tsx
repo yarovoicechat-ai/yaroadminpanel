@@ -173,27 +173,28 @@ export default function SellersPage() {
     const fetchSellersData = useCallback(async () => {
         setLoading(true);
         try {
-            const res = await apiClient.get('/api/sellers').catch(() => null);
-            if (res && res.success && Array.isArray(res.data) && res.data.length > 0) {
-                const mapped: SellerListItem[] = res.data.map((item: any, idx: number) => ({
+            const res = await apiClient.get('/api/admin/sellers').catch(() => null);
+            const rawList = res?.data?.sellers || (Array.isArray(res?.data) ? res.data : []);
+            if (res && res.success && Array.isArray(rawList) && rawList.length > 0) {
+                const mapped: SellerListItem[] = rawList.map((item: any, idx: number) => ({
                     id: item._id || `SLR-${idx + 1000}`,
                     srNo: idx + 1,
-                    invitedBy: item.invitedBy || 'Super Admin Team',
+                    invitedBy: item.invitedBy || 'Platform Admin',
                     name: item.name || item.agencyName || 'Coin Seller',
-                    sellerCode: item.code || item.sellerCode || `SEL-${idx + 100}`,
-                    meethiChatId: item.meethiChatId || `MC-${990000 + idx}`,
-                    username: item.username ? `@${item.username.replace('@','')}` : `@seller_${idx+1}`,
-                    profilePhoto: item.profilePhoto || '',
-                    email: item.email || 'seller@meethichat.com',
-                    mobile: item.mobile || item.phoneNumber || '+91 90000 00000',
-                    country: item.country || 'India',
-                    state: item.state || 'Delhi',
-                    district: item.district || 'New Delhi',
-                    registrationDate: item.createdAt ? new Date(item.createdAt).toLocaleString() : '2024-05-10 11:30:00',
-                    coinsSold: item.coinsSold || 4500000,
-                    creditBalance: item.balance || item.creditBalance || 1250000,
-                    creditLimit: item.creditLimit || 5000000,
-                    status: item.status === 'blocked' ? 'blocked' : 'active',
+                    sellerCode: item.employeeCode || item.code || item.sellerCode || `SEL-${item.userId || idx + 100}`,
+                    meethiChatId: item.meethiId || item.meethiChatId || `ID:${item.userId || idx}`,
+                    username: item.userName || (item.username ? `@${item.username.replace('@','')}` : `@seller_${item.userId || idx + 1}`),
+                    profilePhoto: item.image || item.avatar || item.profilePhoto || '',
+                    email: item.email || 'N/A',
+                    mobile: item.phoneNumber || item.mobile || 'N/A',
+                    country: (typeof item.country === 'object' ? item.country?.name : item.country) || 'India',
+                    state: item.state || '-',
+                    district: item.district || '-',
+                    registrationDate: item.createdAt ? new Date(item.createdAt).toLocaleString() : '-',
+                    coinsSold: Number(item.coinsSold || 0),
+                    creditBalance: Number(item.sellerCoins ?? item.balance ?? item.creditBalance ?? 0),
+                    creditLimit: Number(item.creditLimit || item.sellerCoins || 0),
+                    status: item.isBlocked || item.status === 'Blocked' || item.status === 'blocked' ? 'blocked' : 'active',
                     verified: item.verified !== false
                 }));
                 setSellers(mapped);
