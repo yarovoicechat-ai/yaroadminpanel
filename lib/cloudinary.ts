@@ -12,13 +12,13 @@ interface UploadResult {
 export const uploadToCloudinary = async (file: File, folder: string = 'general'): Promise<string> => {
     try {
         // 1. Get Signature
-        const response = await apiClient.get('/api/upload/signature', { folder });
+        const response = await apiClient.get('/api/upload/signature', { folder, type: folder });
 
         if (!response.success || !response.data) {
             throw new Error('Failed to get upload signature');
         }
 
-        const { signature, timestamp, cloud_name, api_key, public_id } = response.data;
+        const { signature, timestamp, cloud_name, api_key, public_id, folder: signedFolder } = response.data;
 
         if (!cloud_name) {
             console.error("Missing cloud_name in signature response:", response.data);
@@ -31,7 +31,7 @@ export const uploadToCloudinary = async (file: File, folder: string = 'general')
         formData.append('api_key', api_key);
         formData.append('timestamp', timestamp.toString());
         formData.append('signature', signature);
-        formData.append('folder', folder);
+        formData.append('folder', signedFolder || folder);
         if (public_id) {
             formData.append('public_id', public_id);
         }
