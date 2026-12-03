@@ -15,7 +15,7 @@ import {
     TableRow,
 } from "@/components/ui/Table";
 import {
-    Search, Award, Briefcase, Mic, Coins,
+    Search, Award, Briefcase, Mic, Coins, ShieldCheck,
     RefreshCw, CheckCircle2, XCircle, Loader2, UserCheck, Lock, ExternalLink
 } from "lucide-react";
 import { toast } from 'sonner';
@@ -176,6 +176,51 @@ export default function BdAgencyAccessPage() {
         { type: 'privateLive', label: 'Private Live', field: 'canPrivateLive', icon: Lock, iconColor: 'text-purple-500' },
     ];
 
+    const [agencyOptions, setAgencyOptions] = useState({
+        isChangeAgencyEnabled: true,
+        isBecomeAgencyEnabled: true,
+    });
+    const [savingOptionKey, setSavingOptionKey] = useState<string | null>(null);
+
+    useEffect(() => {
+        apiClient.get<any>('/api/system-config')
+            .then((res) => {
+                const cfg = res?.data?.data || res?.data || {};
+                setAgencyOptions({
+                    isChangeAgencyEnabled: cfg.isChangeAgencyEnabled ?? true,
+                    isBecomeAgencyEnabled: cfg.isBecomeAgencyEnabled ?? true,
+                });
+            })
+            .catch(() => {});
+    }, []);
+
+    const handleToggleAgencyOption = async (feature: 'changeAgency' | 'becomeAgency', nextEnabled: boolean) => {
+        try {
+            setSavingOptionKey(feature);
+            const res = await apiClient.post<any>('/api/system-config/toggle', {
+                feature,
+                enabled: nextEnabled,
+            });
+            if (res?.success || res?.data?.success) {
+                setAgencyOptions(prev => ({
+                    ...prev,
+                    ...(feature === 'changeAgency'
+                        ? { isChangeAgencyEnabled: nextEnabled }
+                        : { isBecomeAgencyEnabled: nextEnabled }),
+                }));
+                toast.success(
+                    `${feature === 'changeAgency' ? 'Change Agency' : 'Become Agency'} option ${nextEnabled ? 'enabled' : 'hidden'} in Yaro App`
+                );
+            } else {
+                toast.error(res?.message || 'Failed to update option');
+            }
+        } catch (err: any) {
+            toast.error(err?.message || 'Failed to update Join Agency option');
+        } finally {
+            setSavingOptionKey(null);
+        }
+    };
+
     return (
         <div className="space-y-6 p-4 md:p-6">
             {/* Header */}
@@ -209,6 +254,55 @@ export default function BdAgencyAccessPage() {
                     </Button>
                 </div>
             </div>
+
+            {/* Join Agency Screen Options Control (Change Agency & Become Agency) */}
+            <Card className="border-emerald-500/30 shadow-lg bg-gradient-to-r from-slate-900 via-slate-900 to-emerald-950/30">
+                <CardHeader className="pb-3">
+                    <CardTitle className="text-base font-semibold text-white flex items-center gap-2">
+                        <ShieldCheck className="h-5 w-5 text-emerald-400" />
+                        Join Agency Page Options Control (Change Agency / Become Agency)
+                    </CardTitle>
+                    <CardDescription className="text-slate-400 text-xs">
+                        Control whether &quot;Change Agency&quot; and &quot;Become Agency&quot; options are visible inside the Join Agency confirmation page in Yaro App.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="flex items-center justify-between p-3.5 rounded-xl border border-slate-800 bg-slate-950/80">
+                        <div>
+                            <div className="font-semibold text-sm text-slate-100">Change Agency Option</div>
+                            <p className="text-xs text-slate-400 mt-0.5">Show or hide Change Agency button in Join Agency page</p>
+                        </div>
+                        <Button
+                            size="sm"
+                            variant={agencyOptions.isChangeAgencyEnabled ? 'default' : 'outline'}
+                            disabled={savingOptionKey === 'changeAgency'}
+                            onClick={() => handleToggleAgencyOption('changeAgency', !agencyOptions.isChangeAgencyEnabled)}
+                            className={agencyOptions.isChangeAgencyEnabled ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'border-slate-700 text-slate-300'}
+                        >
+                            {savingOptionKey === 'changeAgency' ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : agencyOptions.isChangeAgencyEnabled ? 'VISIBLE (ON)' : 'HIDDEN (OFF)'}
+                        </Button>
+                    </div>
+                    <div className="flex items-center justify-between p-3.5 rounded-xl border border-slate-800 bg-slate-950/80">
+                        <div>
+                            <div className="font-semibold text-sm text-slate-100">Become Agency Option</div>
+                            <p className="text-xs text-slate-400 mt-0.5">Show or hide Become Agency button &amp; application flow</p>
+                        </div>
+                        <Button
+                            size="sm"
+                            variant={agencyOptions.isBecomeAgencyEnabled ? 'default' : 'outline'}
+                            disabled={savingOptionKey === 'becomeAgency'}
+                            onClick={() => handleToggleAgencyOption('becomeAgency', !agencyOptions.isBecomeAgencyEnabled)}
+                            className={agencyOptions.isBecomeAgencyEnabled ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'border-slate-700 text-slate-300'}
+                        >
+                            {savingOptionKey === 'becomeAgency' ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : agencyOptions.isBecomeAgencyEnabled ? 'VISIBLE (ON)' : 'HIDDEN (OFF)'}
+                        </Button>
+                    </div>
+                </CardContent>
+            </Card>
 
             {/* Quick User ID Lookup Card */}
             <Card className="border-indigo-500/30 shadow-lg bg-gradient-to-r from-slate-900 via-slate-900 to-indigo-950/30">
