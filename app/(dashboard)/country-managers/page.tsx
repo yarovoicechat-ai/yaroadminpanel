@@ -1,2 +1,8 @@
-import { ManagerDirectory } from '@/components/dashboard/ManagerDirectory';
-export default function Page(){ return <ManagerDirectory region="country" />; }
+'use client';
+
+import React from 'react';
+import UnifiedRoleListPage from '@/components/dashboard/UnifiedRoleListPage';
+
+export default function CountryManagersListPage() {
+    return <UnifiedRoleListPage roleKey="country-manager" />;
+}
