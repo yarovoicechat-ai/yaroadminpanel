@@ -24,6 +24,7 @@ import {
 import { toast } from 'sonner';
 import { apiClient } from '@/lib/apiClient';
 import { uploadToCloudinary } from '@/lib/cloudinary';
+import EventVolunteerManager from '@/components/events/EventVolunteerManager';
 
 type EventStatus = 'draft' | 'published' | 'closed';
 
@@ -97,6 +98,7 @@ const compressBase64Image = (
   });
 
 export default function EventsPage() {
+  const [sectionTab, setSectionTab] = useState<'banners' | 'volunteer'>('banners');
   const [events, setEvents] = useState<ActivityEvent[]>([]);
   const [form, setForm] = useState(createInitialForm);
   const [loading, setLoading] = useState(true);
@@ -335,6 +337,26 @@ export default function EventsPage() {
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center gap-2 border-b border-border pb-3">
+        <Button
+          variant={sectionTab === 'banners' ? 'default' : 'outline'}
+          onClick={() => setSectionTab('banners')}
+        >
+          <ImageIcon className="h-4 w-4 mr-2" />
+          Event Banners (Sliding)
+        </Button>
+        <Button
+          variant={sectionTab === 'volunteer' ? 'default' : 'outline'}
+          onClick={() => setSectionTab('volunteer')}
+        >
+          <Sparkles className="h-4 w-4 mr-2" />
+          Event Volunteer Tasks &amp; Rewards
+        </Button>
+      </div>
+
+      {sectionTab === 'volunteer' ? (
+        <EventVolunteerManager />
+      ) : (
       <div className="grid gap-6 lg:grid-cols-[410px_1fr]">
         <Card className="glass-card h-fit">
           <CardHeader>
@@ -610,6 +632,7 @@ export default function EventsPage() {
           )}
         </div>
       </div>
+      )}
 
       {editingEvent ? (
         <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
