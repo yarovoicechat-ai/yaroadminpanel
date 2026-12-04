@@ -1,6 +1,7 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
+import { useEffect } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { isRouteAllowed } from '@/config/rbacMatrix';
 import { ShieldAlert, ArrowLeft } from 'lucide-react';
@@ -8,12 +9,22 @@ import Link from 'next/link';
 
 export default function ProtectedRoute({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
+    const router = useRouter();
     const { user, isLoading } = useAuth();
 
-    if (isLoading) {
+    useEffect(() => {
+        if (!isLoading && !user) {
+            router.replace('/login');
+        }
+    }, [isLoading, user, router]);
+
+    if (isLoading || !user) {
         return (
-            <div className="min-h-[60vh] flex items-center justify-center">
+            <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 text-slate-400">
                 <div className="w-8 h-8 border-4 border-amber-500 border-t-transparent rounded-full animate-spin" />
+                <p className="text-xs font-medium">
+                    {!isLoading && !user ? 'Redirecting to login...' : 'Loading admin workspace...'}
+                </p>
             </div>
         );
     }

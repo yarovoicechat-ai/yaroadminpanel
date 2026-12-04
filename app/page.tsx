@@ -42,7 +42,9 @@ function RootContent() {
     return (
         <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-white">
             <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin mb-4" />
-            <p className="text-sm font-semibold text-slate-400">Opening Application Form...</p>
+            <p className="text-sm font-semibold text-slate-400">
+                {refCode || roleParam ? 'Opening Application Form...' : 'Redirecting to Admin Panel...'}
+            </p>
         </div>
     );
 }

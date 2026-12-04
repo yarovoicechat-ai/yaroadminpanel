@@ -23,27 +23,64 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
 
     useEffect(() => {
+        let active = true;
         const initAuth = async () => {
             const token = localStorage.getItem('admin_token');
-            if (token) {
+            if (!token) {
+                if (active) setIsLoading(false);
+                return;
+            }
+
+            // Hydrate immediately from cached user so dashboard routes do not stay stuck on a spinner
+            const cachedRaw = localStorage.getItem('admin_user');
+            if (cachedRaw) {
                 try {
-                    const user = await getUser(token);
-                    if (user) {
-                        setUser(user);
-                    } else {
-                        localStorage.removeItem('admin_token');
-                        localStorage.removeItem('admin_refresh_token');
+                    const parsed = JSON.parse(cachedRaw);
+                    if (parsed && (parsed._id || parsed.id || parsed.userId || parsed.role)) {
+                        setUser({
+                            id: parsed._id || parsed.id || parsed.userId,
+                            name: parsed.name,
+                            email: parsed.email,
+                            role: parsed.role,
+                            mithiId: parsed.mithiId || parsed.meethiId,
+                            meethiId: parsed.meethiId || parsed.mithiId,
+                            employeeCode: parsed.employeeCode,
+                            specialCode: parsed.specialCode,
+                            referralCode: parsed.referralCode,
+                        });
+                        setIsLoading(false);
                     }
-                } catch (error) {
-                    console.error("Auth check failed", error);
-                    localStorage.removeItem('admin_token');
-                    localStorage.removeItem('admin_refresh_token');
+                } catch {
+                    localStorage.removeItem('admin_user');
                 }
             }
-            setIsLoading(false);
+
+            try {
+                const freshUser = await getUser(token);
+                if (!active) return;
+                if (freshUser) {
+                    setUser(freshUser);
+                } else if (!localStorage.getItem('admin_token')) {
+                    setUser(null);
+                    localStorage.removeItem('admin_refresh_token');
+                }
+            } catch (error) {
+                console.error("Auth check failed", error);
+                if (!active) return;
+                if (!localStorage.getItem('admin_user')) {
+                    localStorage.removeItem('admin_token');
+                    localStorage.removeItem('admin_refresh_token');
+                    setUser(null);
+                }
+            } finally {
+                if (active) setIsLoading(false);
+            }
         };
 
-        initAuth();
+        void initAuth();
+        return () => {
+            active = false;
+        };
     }, []);
 
     const login = async (username: string, password: string, requiredRole?: string): Promise<User> => {

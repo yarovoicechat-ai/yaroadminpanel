@@ -90,7 +90,10 @@ class ApiClient {
                 const isAuthOrApplyPage = currentPath === '/login' || currentPath.startsWith('/login/') || currentPath.startsWith('/apply/') || currentPath === '/';
                 
                 localStorage.removeItem('admin_token');
+                localStorage.removeItem('admin_refresh_token');
                 localStorage.removeItem('admin_user');
+                document.cookie = 'admin_token=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT;';
+                document.cookie = 'admin_refresh_token=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT;';
                 
                 if (!isAuthOrApplyPage) {
                     window.location.href = '/login';
@@ -118,6 +121,24 @@ class ApiClient {
         return data;
     }
 
+    private async fetchWithTimeout(url: string, options: RequestInit, timeoutMs = 15000): Promise<Response> {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+            return await fetch(url, { ...options, signal: controller.signal });
+        } catch (error: any) {
+            if (error?.name === 'AbortError') {
+                throw {
+                    success: false,
+                    message: 'Request timed out. Please try again.',
+                };
+            }
+            throw error;
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
     private catchNetworkError(error: any): never {
         if (error instanceof TypeError && /fetch|network|load failed/i.test(error.message)) {
             throw {
@@ -142,7 +163,7 @@ class ApiClient {
                 });
             }
 
-            const response = await fetch(url.toString(), {
+            const response = await this.fetchWithTimeout(url.toString(), {
                 method: 'GET',
                 headers: this.getHeaders(),
             });
@@ -155,7 +176,7 @@ class ApiClient {
 
     async post<T = any>(endpoint: string, body?: any): Promise<ApiResponse<T>> {
         try {
-            const response = await fetch(this.getRequestUrl(endpoint), {
+            const response = await this.fetchWithTimeout(this.getRequestUrl(endpoint), {
                 method: 'POST',
                 headers: this.getHeaders(),
                 body: JSON.stringify(body),
@@ -169,7 +190,7 @@ class ApiClient {
 
     async patch<T = any>(endpoint: string, body?: any): Promise<ApiResponse<T>> {
         try {
-            const response = await fetch(this.getRequestUrl(endpoint), {
+            const response = await this.fetchWithTimeout(this.getRequestUrl(endpoint), {
                 method: 'PATCH',
                 headers: this.getHeaders(),
                 body: JSON.stringify(body),
@@ -183,7 +204,7 @@ class ApiClient {
 
     async put<T = any>(endpoint: string, body?: any): Promise<ApiResponse<T>> {
         try {
-            const response = await fetch(this.getRequestUrl(endpoint), {
+            const response = await this.fetchWithTimeout(this.getRequestUrl(endpoint), {
                 method: 'PUT',
                 headers: this.getHeaders(),
                 body: JSON.stringify(body),
@@ -197,7 +218,7 @@ class ApiClient {
 
     async delete<T = any>(endpoint: string): Promise<ApiResponse<T>> {
         try {
-            const response = await fetch(this.getRequestUrl(endpoint), {
+            const response = await this.fetchWithTimeout(this.getRequestUrl(endpoint), {
                 method: 'DELETE',
                 headers: this.getHeaders(),
             });

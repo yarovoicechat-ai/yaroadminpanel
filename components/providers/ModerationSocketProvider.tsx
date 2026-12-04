@@ -48,6 +48,9 @@ export function ModerationSocketProvider({ children }: { children: React.ReactNo
   const [unreadViolationCount, setUnreadViolationCount] = useState<number>(0);
 
   const fetchUnreadCount = useCallback(async () => {
+    if (typeof window === 'undefined' || !localStorage.getItem('admin_token')) {
+      return;
+    }
     try {
       const res = await apiClient.get<any>('/api/moderation/violations/unread-count');
       if (res.success && res.data && typeof res.data.unreadCount === 'number') {
