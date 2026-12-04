@@ -226,11 +226,26 @@ export default function HostRequestsPage() {
             if (res && res.success !== false) {
                 const apiData: HostRequestData[] = items.map((item: any, idx: number) => {
                     const d = item.data || {};
+                    const inviterObj = typeof item.submittedBy === 'object' && item.submittedBy ? item.submittedBy : null;
+                    const inviterName = String(
+                        item.inviterName ||
+                        inviterObj?.name ||
+                        d.invitedByName ||
+                        item.referralOwner ||
+                        (d.invitedBy && !['user', 'public', 'self'].includes(String(d.invitedBy).toLowerCase().trim()) ? d.invitedBy : '') ||
+                        d.agencyName ||
+                        ''
+                    ).trim();
+                    const inviterCode = String(item.inviterCode || inviterObj?.referralCode || item.referralCode || d.referralCode || '').trim();
+                    const resolvedInvitedBy = inviterName
+                        ? (inviterCode && !inviterName.includes(inviterCode) ? `${inviterName} (${inviterCode})` : inviterName)
+                        : (inviterCode || (item.createdByRole && !['user', 'public'].includes(String(item.createdByRole).toLowerCase()) ? item.createdByRole : 'Direct Application'));
+
                     return {
                         id: item._id || '',
                         srNo: idx + 1,
-                        invitedBy: d.invitedBy || d.agencyName || item.createdByRole || 'Direct Application',
-                        name: d.name || 'Host Applicant',
+                        invitedBy: resolvedInvitedBy,
+                        name: d.name || d.fullName || 'Host Applicant',
                         profilePhoto: d.profilePhoto || '',
                         meethiChatId: d.meethiChatId || d.mithiChatId || '',
                         username: d.username ? `@${String(d.username).replace('@','')}` : '',
@@ -238,8 +253,8 @@ export default function HostRequestsPage() {
                         age: d.age || 0,
                         dob: d.dob || '',
                         maritalStatus: d.maritalStatus || 'Single',
-                        email: d.email || '',
-                        mobile: d.phoneNumber || d.mobile || '',
+                        email: d.email || '—',
+                        mobile: d.phoneNumber || d.mobile || d.phone || d.whatsappNumber || '—',
                         alternateMobile: d.alternateMobile || '—',
                         country: d.country || 'India',
                         state: d.state || '',
@@ -297,6 +312,7 @@ export default function HostRequestsPage() {
             // Search Query Filter
             const q = search.trim().toLowerCase();
             const matchesSearch = !q ||
+                req.invitedBy.toLowerCase().includes(q) ||
                 req.name.toLowerCase().includes(q) ||
                 req.meethiChatId.toLowerCase().includes(q) ||
                 req.username.toLowerCase().includes(q) ||

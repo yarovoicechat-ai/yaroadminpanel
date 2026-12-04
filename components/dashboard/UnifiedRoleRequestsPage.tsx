@@ -198,7 +198,10 @@ export default function UnifiedRoleRequestsPage({
             }
 
             const mapped: UnifiedRequestRow[] = rawList.map((item: any, idx: number) => {
-                const d = item.data || item || {};
+                const appApplicant = item.applicant && typeof item.applicant === 'object' ? item.applicant : {};
+                const appRoleData = item.roleData && typeof item.roleData === 'object' ? item.roleData : {};
+                const rawData = item.data && typeof item.data === 'object' ? item.data : {};
+                const d = { ...appRoleData, ...appApplicant, ...rawData };
                 const docs = Array.isArray(d.documents) ? d.documents : Array.isArray(item.documents) ? item.documents : [];
                 const rawStatus = String(item.status || 'pending').toLowerCase();
                 const status: UnifiedRequestRow['status'] =
@@ -238,26 +241,57 @@ export default function UnifiedRoleRequestsPage({
                     })
                     : '—';
 
-                const inviterObj = item.submittedBy || d.invitedBy || d.referrer || item.referredBy;
-                const invitedBy =
-                    typeof inviterObj === 'object' && inviterObj !== null
-                        ? `${inviterObj.name || inviterObj.email || 'Referrer'}${inviterObj.referralCode ? ` (${inviterObj.referralCode})` : ''}`
-                        : String(d.referralCode || d.invitedByName || inviterObj || 'Direct / Organic');
+                const inviterObj =
+                    (typeof item.submittedBy === 'object' && item.submittedBy) ||
+                    (typeof item.referrer === 'object' && item.referrer) ||
+                    (typeof d.invitedBy === 'object' && d.invitedBy) ||
+                    (typeof d.referrer === 'object' && d.referrer) ||
+                    (typeof item.referredBy === 'object' && item.referredBy) ||
+                    null;
+                const inviterNameStr = String(
+                    item.inviterName ||
+                    inviterObj?.name ||
+                    inviterObj?.referrerName ||
+                    inviterObj?.email ||
+                    d.invitedByName ||
+                    d.referrerName ||
+                    item.referralOwner ||
+                    (typeof d.invitedBy === 'string' && !['user', 'public', 'self'].includes(d.invitedBy.toLowerCase().trim()) ? d.invitedBy : '') ||
+                    d.agencyName ||
+                    ''
+                ).trim();
+                const inviterCodeStr = String(
+                    item.inviterCode ||
+                    inviterObj?.referralCode ||
+                    inviterObj?.code ||
+                    item.referralCode ||
+                    d.referralCode ||
+                    d.referrerCode ||
+                    ''
+                ).trim();
+                const invitedBy = inviterNameStr
+                    ? (inviterCodeStr && !inviterNameStr.includes(inviterCodeStr) ? `${inviterNameStr} (${inviterCodeStr})` : inviterNameStr)
+                    : (inviterCodeStr || 'Direct / Organic');
+
+                const resolvedEmail = String(d.email || d.officialEmail || d.emailId || appApplicant.email || item.email || '—');
+                const resolvedMobile = String(d.mobile || d.phoneNumber || d.phone || d.whatsappNumber || d.mobileNo || appApplicant.phone || '—');
+                const resolvedGender = String(d.gender || appApplicant.gender || '—');
+                const resolvedCountry = typeof d.country === 'object' ? String(d.country?.name || 'India') : String(d.country || 'India');
 
                 return {
                     id: String(item._id || item.id || idx),
                     srNo: idx + 1,
                     invitedBy,
-                    name: String(d.name || d.fullName || d.managerName || d.businessName || 'Applicant'),
+                    name: String(d.name || d.fullName || d.managerName || d.ownerName || d.businessName || 'Applicant'),
                     agencyName: d.agencyName || d.businessName || '',
-                    profilePhoto: resolveFileUrl(d.agencyLogo || d.profilePhoto || d.managerPhotoUrl || d.image || ''),
-                    meethiChatId: String(d.meethiChatId || d.mithiChatId || d.yaroId || d.userId || d.meethiLiveId || '—'),
-                    username: String(d.userName || d.username || (d.email ? String(d.email).split('@')[0] : '—')),
-                    gender: String(d.gender || '—'),
+                    profilePhoto: resolveFileUrl(d.agencyLogo || d.profilePhoto || d.managerPhotoUrl || d.avatar || d.image || ''),
+                    meethiChatId: String(d.meethiChatId || d.mithiChatId || d.yaroId || d.userId || d.meethiLiveId || item.applicationId || '—'),
+                    username: String(d.userName || d.username || (resolvedEmail && resolvedEmail !== '—' ? resolvedEmail.split('@')[0] : '—')),
+                    gender: resolvedGender,
                     age: d.age ?? '—',
-                    email: String(d.email || '—'),
-                    mobile: String(d.mobile || d.phone || d.phoneNumber || d.whatsappNumber || '—'),
-                    country: String(d.country || 'India'),
+                    email: resolvedEmail,
+                    mobile: resolvedMobile,
+                    country: resolvedCountry,
                     state: String(d.state || '—'),
                     district: String(d.district || d.city || '—'),
                     city: String(d.city || '—'),
@@ -270,7 +304,7 @@ export default function UnifiedRoleRequestsPage({
                     voiceAudioUrl,
                     videoUrl,
                     resumeUrl,
-                    roleCode: String(d.applicationId || d.referralCode || d.agencyCode || ''),
+                    roleCode: String(d.applicationId || item.applicationId || d.referralCode || d.agencyCode || ''),
                     status,
                     rawItem: item,
                 };
@@ -803,11 +837,13 @@ export default function UnifiedRoleRequestsPage({
 
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
                             {[
+                                ['Invited By', selectedReq.invitedBy],
+                                ['Applicant Name', selectedReq.name],
+                                ['Gender / Age', `${selectedReq.gender} / ${selectedReq.age}`],
+                                ['Mobile / WhatsApp', selectedReq.mobile],
+                                ['Email', selectedReq.email],
                                 ['Yaro / Meethi ID', selectedReq.meethiChatId],
                                 ['Username', selectedReq.username],
-                                ['Gender / Age', `${selectedReq.gender} / ${selectedReq.age}`],
-                                ['Email', selectedReq.email],
-                                ['Mobile / WhatsApp', selectedReq.mobile],
                                 ['Country', selectedReq.country],
                                 ['State', selectedReq.state],
                                 ['District', selectedReq.district],

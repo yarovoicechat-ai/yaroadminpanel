@@ -47,8 +47,8 @@ export interface ManagerRequestData {
     profilePhoto?: string;
     meethiChatId: string;
     username: string;
-    gender: 'Male' | 'Female' | 'Other';
-    age: number;
+    gender: string;
+    age: number | string;
     dob?: string;
     maritalStatus?: string;
     email: string;
@@ -224,21 +224,33 @@ export default function RegionalManagerRequestPage({ region }: RegionalManagerRe
 
                 const ownerRev = item.approvedBy?.find((a: any) => a.role === 'owner') || item.reviewByOwner || {};
                 const account = employeeAccounts.find((acc) => (acc.email || '').toLowerCase() === email);
+                const invName = String(
+                    item.inviterName ||
+                    item.submittedBy?.name ||
+                    d.invitedByName ||
+                    item.referralOwner ||
+                    d.invitedBy ||
+                    ''
+                ).trim();
+                const invCode = String(item.inviterCode || item.submittedBy?.referralCode || item.referralCode || d.referralCode || '').trim();
+                const resolvedInviter = invName
+                    ? (invCode && !invName.includes(invCode) ? `${invName} (${invCode})` : invName)
+                    : (invCode || (item.createdByRole && !['user', 'public'].includes(String(item.createdByRole).toLowerCase()) ? item.createdByRole : 'Direct Application'));
 
                 mergedList.push({
                     id: String(item._id || ''),
                     srNo: idx + 1,
-                    invitedBy: d.invitedBy || item.createdByRole || 'Direct Application',
-                    name: d.name || 'Applicant',
+                    invitedBy: resolvedInviter,
+                    name: d.name || d.fullName || 'Applicant',
                     profilePhoto: d.profilePhoto || '',
                     meethiChatId: d.meethiChatId || d.mithiChatId || `MC-${100000 + idx}`,
                     username: typeof d.username === 'string' ? `@${d.username.replace('@', '')}` : `@${roleSlug}_${idx + 1}`,
-                    gender: (d.gender as any) || 'Male',
-                    age: d.age || 28,
+                    gender: d.gender || '—',
+                    age: d.age || '—',
                     dob: d.dob || '',
                     maritalStatus: d.maritalStatus || 'Single',
-                    email: d.email || '',
-                    mobile: d.phoneNumber || d.mobile || '',
+                    email: d.email || d.officialEmail || d.emailId || '—',
+                    mobile: d.phoneNumber || d.mobile || d.phone || d.whatsappNumber || '—',
                     alternateMobile: d.alternateMobile || '—',
                     country: d.country || 'India',
                     state: d.state || '',
@@ -292,20 +304,26 @@ export default function RegionalManagerRequestPage({ region }: RegionalManagerRe
                 const resumeDoc = docs.find((d: any) => d.documentType === 'Resume' || d.name?.toLowerCase().includes('resume'))?.url || '';
                 const account = employeeAccounts.find((acc) => (acc.email || '').toLowerCase() === email);
 
+                const appInvName = String(app.inviterName || app.referrer?.referrerName || '').trim();
+                const appInvCode = String(app.inviterCode || app.referrer?.code || '').trim();
+                const appInvitedBy = appInvName
+                    ? (appInvCode && !appInvName.includes(appInvCode) ? `${appInvName} (${appInvCode})` : appInvName)
+                    : (appInvCode || 'Direct Application');
+
                 mergedList.push({
                     id: String(app._id || ''),
                     srNo: mergedList.length + 1,
-                    invitedBy: app.referrer?.referrerName || 'Direct Application',
+                    invitedBy: appInvitedBy,
                     name: applicant.name || 'Applicant',
                     profilePhoto: applicant.avatar || applicant.image || '',
                     meethiChatId: applicant.yaroId || applicant.userId || `MC-${100000 + mergedList.length}`,
                     username: `@${roleSlug}_${mergedList.length + 1}`,
-                    gender: applicant.gender || 'Male',
-                    age: applicant.age || 28,
+                    gender: applicant.gender || app.roleData?.gender || '—',
+                    age: applicant.age || '—',
                     dob: applicant.dob || '',
                     maritalStatus: applicant.maritalStatus || 'Single',
-                    email: applicant.email || '',
-                    mobile: applicant.phone || '',
+                    email: applicant.email || '—',
+                    mobile: applicant.phone || applicant.mobile || '—',
                     alternateMobile: applicant.alternateMobile || '—',
                     country: typeof applicant.country === 'string' ? applicant.country : applicant.country?.name || 'India',
                     state: app.roleData?.state || applicant.state || '',
@@ -771,8 +789,10 @@ export default function RegionalManagerRequestPage({ region }: RegionalManagerRe
                                 <th onClick={() => handleSort('srNo')} className="py-4 px-4 cursor-pointer hover:text-blue-500">
                                     <div className="flex items-center gap-1.5"><span>SR</span><ArrowUpDown className="w-3.5 h-3.5" /></div>
                                 </th>
+                                <th className="py-4 px-4">Invited By</th>
                                 <th className="py-4 px-4">Applicant</th>
-                                <th className="py-4 px-4">Contact Info</th>
+                                <th className="py-4 px-4">Gender</th>
+                                <th className="py-4 px-4">Email &amp; Mobile</th>
                                 <th className="py-4 px-4">Territory</th>
                                 <th className="py-4 px-4">Documents</th>
                                 <th className="py-4 px-4">Password</th>
@@ -783,14 +803,14 @@ export default function RegionalManagerRequestPage({ region }: RegionalManagerRe
                         <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-200">
                             {loading ? (
                                 <tr>
-                                    <td colSpan={8} className="py-12 text-center text-slate-400">
+                                    <td colSpan={10} className="py-12 text-center text-slate-400">
                                         <RefreshCw className="w-6 h-6 animate-spin mx-auto text-blue-500 mb-2" />
                                         Loading {roleTitle} requests...
                                     </td>
                                 </tr>
                             ) : paginatedRequests.length === 0 ? (
                                 <tr>
-                                    <td colSpan={8} className="py-12 text-center text-slate-400">
+                                    <td colSpan={10} className="py-12 text-center text-slate-400">
                                         <AlertCircle className="w-8 h-8 mx-auto text-slate-400 mb-2 opacity-60" />
                                         No matching {roleTitle} requests found.
                                     </td>
@@ -799,6 +819,7 @@ export default function RegionalManagerRequestPage({ region }: RegionalManagerRe
                                 paginatedRequests.map((req) => (
                                     <tr key={req.id} className="hover:bg-blue-50/40 dark:hover:bg-slate-800/40 transition-colors">
                                         <td className="py-4 px-4 font-mono text-xs text-slate-400">#{req.srNo}</td>
+                                        <td className="py-4 px-4 text-xs font-medium text-indigo-400">{req.invitedBy}</td>
                                         <td className="py-4 px-4">
                                             <div className="flex items-center gap-3">
                                                 <div className="w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden flex items-center justify-center border border-slate-300 dark:border-slate-700">
@@ -814,6 +835,7 @@ export default function RegionalManagerRequestPage({ region }: RegionalManagerRe
                                                 </div>
                                             </div>
                                         </td>
+                                        <td className="py-4 px-4 text-xs capitalize">{req.gender}</td>
                                         <td className="py-4 px-4">
                                             <p className="text-xs font-medium text-slate-900 dark:text-white flex items-center gap-1.5">
                                                 <Mail className="w-3.5 h-3.5 text-slate-400" />
