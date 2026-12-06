@@ -31,9 +31,10 @@ export default function RoomsPage() {
     const [rooms, setRooms] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
-    const [statusFilter, setStatusFilter] = useState<'all' | 'normal' | 'banned'>('all');
+    const [statusFilter, setStatusFilter] = useState<'all' | 'normal' | 'official' | 'banned'>('all');
     const [totalBanned, setTotalBanned] = useState(0);
     const [totalNormal, setTotalNormal] = useState(0);
+    const [totalOfficial, setTotalOfficial] = useState(0);
 
     const [isBanModalOpen, setIsBanModalOpen] = useState(false);
     const [banningRoom, setBanningRoom] = useState<any | null>(null);
@@ -126,6 +127,7 @@ export default function RoomsPage() {
                 setRooms(response.data.rooms || []);
                 setTotalBanned(response.data.totalBanned || 0);
                 setTotalNormal(response.data.totalNormal || 0);
+                setTotalOfficial(response.data.totalOfficial || 0);
                 setPagination({
                     currentPage: response.data.page,
                     totalPages: response.data.totalPages,
@@ -233,6 +235,25 @@ export default function RoomsPage() {
         }
     };
 
+    const handleToggleOfficialPin = async (room: any) => {
+        if (!room?._id) return;
+        const nextState = !Boolean(room.isOfficialPinned);
+        try {
+            const response = await apiClient.patch(`/api/admin/rooms/${room._id}/official-pin`, {
+                isOfficialPinned: nextState,
+            });
+            if (response.success) {
+                setRooms((prev) =>
+                    prev.map((r) => (r._id === room._id ? { ...r, isOfficialPinned: nextState } : r))
+                );
+                toast.success(response.message || `Room '${room.title}' ${nextState ? 'pinned as Official' : 'removed from Official'}`);
+                fetchRooms(pagination.currentPage);
+            }
+        } catch (error: any) {
+            toast.error(error.message || 'Failed to update Official pin');
+        }
+    };
+
     const handleRoomAction = async (actionType: 'kick' | 'mute') => {
         if (!selectedRoom || !targetUserId) return;
         try {
@@ -279,6 +300,14 @@ export default function RoomsPage() {
                         className={`text-xs ${statusFilter === 'normal' ? 'bg-emerald-600 text-white font-bold' : 'text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10'}`}
                     >
                         🟢 Normal Rooms ({totalNormal})
+                    </Button>
+                    <Button
+                        variant={statusFilter === 'official' ? 'default' : 'outline'}
+                        size="sm"
+                        onClick={() => { setStatusFilter('official'); fetchRooms(1, 'official'); }}
+                        className={`text-xs ${statusFilter === 'official' ? 'bg-violet-600 text-white font-bold' : 'text-violet-400 border-violet-500/30 hover:bg-violet-500/10'}`}
+                    >
+                        👑 Official Pinned ({totalOfficial})
                     </Button>
                     <Button
                         variant={statusFilter === 'banned' ? 'default' : 'outline'}
@@ -365,14 +394,22 @@ export default function RoomsPage() {
                                         </TableCell>
                                         <TableCell className="font-mono text-xs text-muted-foreground">{room.channelName}</TableCell>
                                         <TableCell>
-                                            {room.isPinned ? (
-                                                <Badge className="bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1 w-fit font-bold">
-                                                    <Pin size={12} className="fill-amber-400" />
-                                                    <span>Pinned #{room.pinnedOrder || 1}</span>
-                                                </Badge>
-                                            ) : (
-                                                <span className="text-xs text-muted-foreground font-medium">Standard</span>
-                                            )}
+                                            <div className="flex flex-col gap-1">
+                                                {room.isOfficialPinned ? (
+                                                    <Badge className="bg-violet-500/20 text-violet-300 border border-violet-500/40 flex items-center gap-1 w-fit font-bold">
+                                                        <Crown size={12} className="text-violet-300" />
+                                                        <span>Official</span>
+                                                    </Badge>
+                                                ) : null}
+                                                {room.isPinned ? (
+                                                    <Badge className="bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1 w-fit font-bold">
+                                                        <Pin size={12} className="fill-amber-400" />
+                                                        <span>Pinned #{room.pinnedOrder || 1}</span>
+                                                    </Badge>
+                                                ) : !room.isOfficialPinned ? (
+                                                    <span className="text-xs text-muted-foreground font-medium">Standard</span>
+                                                ) : null}
+                                            </div>
                                         </TableCell>
                                         <TableCell>
                                             {room.isBanned ? (
@@ -437,6 +474,16 @@ export default function RoomsPage() {
                                                     </Button>
                                                 )}
 
+                                                <Button
+                                                    size="sm"
+                                                    variant={room.isOfficialPinned ? "default" : "outline"}
+                                                    className={room.isOfficialPinned ? "bg-violet-600 hover:bg-violet-700 text-white font-bold h-8 px-2.5 flex items-center gap-1 text-xs" : "hover:border-violet-500/50 hover:text-violet-400 h-8 px-2.5 flex items-center gap-1 text-xs"}
+                                                    onClick={() => handleToggleOfficialPin(room)}
+                                                    title={room.isOfficialPinned ? "Remove from Official tab in Party screen" : "Pin as Official (shows in App Official chip)"}
+                                                >
+                                                    <Crown size={13} />
+                                                    <span>{room.isOfficialPinned ? 'Official' : 'Make Official'}</span>
+                                                </Button>
                                                 <Button
                                                     size="sm"
                                                     variant={room.isPinned ? "default" : "outline"}
