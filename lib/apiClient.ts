@@ -166,6 +166,7 @@ class ApiClient {
             const response = await this.fetchWithTimeout(url.toString(), {
                 method: 'GET',
                 headers: this.getHeaders(),
+                cache: 'no-store',
             });
 
             return await this.handleResponse<T>(response);

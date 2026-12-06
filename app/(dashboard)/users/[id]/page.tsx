@@ -286,6 +286,12 @@ export default function UserDetailPage() {
 
             const response = await apiClient.patch(API_ENDPOINTS.USERS.UPDATE(id), payload);
             if (response.success) {
+                const updatedUser = response.data?.user;
+                if (updatedUser) {
+                    setUser(updatedUser);
+                    setCoins(Number(updatedUser.coins ?? coins));
+                    setDiamonds(Number(updatedUser.diamonds ?? diamonds));
+                }
                 toast.success("User profile updated successfully");
                 
                 // Handle suspended/active switch if modified
@@ -297,6 +303,7 @@ export default function UserDetailPage() {
                     toast.success(isBlocked ? "User suspended" : "User activated");
                 }
                 
+                router.refresh();
                 router.push('/users');
             } else {
                 toast.error(response.message || "Failed to update profile");

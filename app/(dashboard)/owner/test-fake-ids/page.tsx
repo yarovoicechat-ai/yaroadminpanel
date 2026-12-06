@@ -145,9 +145,12 @@ export default function TestFakeIdManagementPage() {
       });
 
       if (res?.success) {
+        if (res.data?.user) {
+          setUsers(prev => prev.map(u => u._id === editingUser._id ? { ...u, ...res.data.user } : u));
+        }
         toast.success('Profile updated successfully!');
         setEditingUser(null);
-        fetchUsers();
+        await fetchUsers();
       } else {
         toast.error(res?.message || 'Failed to update profile');
       }

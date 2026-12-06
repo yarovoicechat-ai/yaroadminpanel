@@ -190,6 +190,7 @@ export default function UsersPage() {
     const [isAddCoinsOpen, setIsAddCoinsOpen] = useState(false);
     const [selectedUserForCoins, setSelectedUserForCoins] = useState<User | null>(null);
     const [coinsAmount, setCoinsAmount] = useState('');
+    const [isAddingCoins, setIsAddingCoins] = useState(false);
 
     const [visibleColumns, setVisibleColumns] = useState<string[]>(['No', 'Image', 'Name', 'Username', 'UniqueId', 'Email', 'Role', 'Gender', 'Rcoin', 'Diamond', 'Country', 'Age', 'Level', 'isVIP', 'isHost', 'Joined', 'Status']);
     const [allowedButtons, setAllowedButtons] = useState<string[]>(['Add', 'Edit', 'Delete', 'Suspend', 'Activate', 'Recharge', 'Export']);
@@ -523,7 +524,7 @@ export default function UsersPage() {
     };
 
     const handleAddCoins = async () => {
-        if (!selectedUserForCoins || !coinsAmount) return;
+        if (!selectedUserForCoins || !coinsAmount || isAddingCoins) return;
 
         const coins = parseInt(coinsAmount);
         if (isNaN(coins) || coins <= 0) {
@@ -531,24 +532,31 @@ export default function UsersPage() {
             return;
         }
 
+        const targetUser = selectedUserForCoins;
         try {
-            // Using apiClient.post with the new route
-            // Since API_ENDPOINTS might not have this new route, we'll use the relative path or add it to endpoints if possible.
-            // Assuming apiClient handles base URL.
+            setIsAddingCoins(true);
             const response = await apiClient.post('/api/admin/users/add-coins', {
-                userId: selectedUserForCoins.userId,
+                userId: targetUser.userId,
                 coins: coins
             });
 
             if (response.success) {
-                toast.success(`Successfully added ${coins} coins to ${selectedUserForCoins.name}`);
+                const updatedDiamonds = Number(response.data?.diamonds ?? response.data?.coins ?? ((targetUser.diamonds || 0) + coins));
+                setUsers(prev => prev.map(u =>
+                    u.userId === targetUser.userId
+                        ? { ...u, diamonds: updatedDiamonds }
+                        : u
+                ));
+                toast.success(`Successfully added ${coins} coins to ${targetUser.name}`);
                 setIsAddCoinsOpen(false);
                 setCoinsAmount('');
                 setSelectedUserForCoins(null);
-                fetchUsers(pagination.currentPage);
+                await fetchUsers(pagination.currentPage);
             }
         } catch (error: any) {
             toast.error(error.message || 'Failed to add coins');
+        } finally {
+            setIsAddingCoins(false);
         }
     };
 
@@ -1000,6 +1008,21 @@ export default function UsersPage() {
                                             </TableCell>
                                             <TableCell className="text-right">
                                                 <div className="flex items-center justify-end gap-2">
+                                                    {showBtn('Recharge') && (
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            className="h-8 w-8 text-amber-400 hover:text-amber-300 hover:bg-amber-500/10"
+                                                            onClick={() => {
+                                                                setSelectedUserForCoins(user);
+                                                                setCoinsAmount('');
+                                                                setIsAddCoinsOpen(true);
+                                                            }}
+                                                            title="Add Coins"
+                                                        >
+                                                            <Coins className="h-4 w-4" />
+                                                        </Button>
+                                                    )}
                                                     {showBtn('Edit') && (
                                                         <Button
                                                             variant="ghost"
@@ -1255,9 +1278,9 @@ export default function UsersPage() {
                         </div>
                     </div>
                     <DialogFooter>
-                        <Button variant="outline" onClick={() => setIsAddCoinsOpen(false)}>Cancel</Button>
-                        <Button onClick={handleAddCoins} className="bg-yellow-600 hover:bg-yellow-500 text-white">
-                            <Coins className="mr-2 h-4 w-4" /> Add Coins
+                        <Button variant="outline" onClick={() => setIsAddCoinsOpen(false)} disabled={isAddingCoins}>Cancel</Button>
+                        <Button onClick={handleAddCoins} disabled={isAddingCoins} className="bg-yellow-600 hover:bg-yellow-500 text-white">
+                            <Coins className="mr-2 h-4 w-4" /> {isAddingCoins ? 'Adding...' : 'Add Coins'}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
