@@ -113,6 +113,7 @@ const managementSidebarSections: SidebarSection[] = [
             { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, category: 'Dashboard' },
             { name: 'Party Rooms (Pin)', href: '/rooms', icon: Radio, category: 'Dashboard' },
             { name: 'Asset Distribution', href: '/store/distribute', icon: Sparkles, category: 'Dashboard' },
+            { name: 'Official ID Powers', href: '/official-id-powers', icon: Key, category: 'Dashboard' },
             { name: 'App Releases (APK)', href: '/app-releases', icon: Download, category: 'Dashboard' },
             { name: 'Screen Security & Code', href: '/screen-security', icon: ShieldCheck, category: 'Dashboard' },
             { name: 'Video Live Rooms', href: '/live/rooms', icon: Radio, category: 'Dashboard' },
@@ -195,6 +196,7 @@ const adminSidebarSections: SidebarSection[] = [
             { name: 'Video Access Control', href: '/video-access', icon: Video, category: 'Dashboard' },
             { name: 'Live Rooms (Pin)', href: '/rooms', icon: Radio, category: 'Dashboard' },
             { name: 'Asset Distribution', href: '/store/distribute', icon: Sparkles, category: 'Dashboard' },
+            { name: 'Official ID Powers', href: '/official-id-powers', icon: Key, category: 'Dashboard' },
             { name: 'Agora RTC Status', href: '/settings/communication/agora', icon: Radio, category: 'Dashboard' },
         ]
     },

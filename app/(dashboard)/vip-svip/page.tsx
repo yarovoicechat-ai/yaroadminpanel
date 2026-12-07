@@ -194,6 +194,7 @@ export default function VipSvipManagementPage() {
     const [grantPlanId, setGrantPlanId] = useState('');
     const [grantDuration, setGrantDuration] = useState(30);
     const [granting, setGranting] = useState(false);
+    const [revoking, setRevoking] = useState(false);
 
     // Live Simulator Preview state
     const [previewSelectedTier, setPreviewSelectedTier] = useState<any>(null);
@@ -562,6 +563,29 @@ export default function VipSvipManagementPage() {
             toast.error(err.message || 'Error granting membership');
         } finally {
             setGranting(false);
+        }
+    };
+
+    const handleRevokeMembership = async (planTypeToRemove: 'vip' | 'svip' | 'all') => {
+        if (!grantIdentifier.trim()) {
+            toast.error('Please enter Target User Identifier first');
+            return;
+        }
+        try {
+            setRevoking(true);
+            const res: any = await apiClient.post('/api/vip/admin/revoke', {
+                userIdentifier: grantIdentifier.trim(),
+                planType: planTypeToRemove,
+            });
+            if (res?.success) {
+                toast.success(res.message || 'VIP/SVIP removed successfully');
+            } else {
+                toast.error(res?.message || 'Failed to remove VIP/SVIP');
+            }
+        } catch (err: any) {
+            toast.error(err?.message || 'Error removing VIP/SVIP');
+        } finally {
+            setRevoking(false);
         }
     };
 
@@ -1058,13 +1082,50 @@ export default function VipSvipManagementPage() {
                                 <div className="pt-3">
                                     <Button
                                         type="submit"
-                                        disabled={granting}
+                                        disabled={granting || revoking}
                                         className="w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-slate-950 font-bold py-2.5 shadow-lg shadow-emerald-500/20"
                                     >
                                         {granting ? 'Granting Membership...' : 'Confirm & Grant Membership'}
                                     </Button>
                                 </div>
                             </form>
+
+                            <div className="mt-6 pt-5 border-t border-slate-800 space-y-3">
+                                <div>
+                                    <h4 className="text-sm font-bold text-rose-400">Remove / Revoke VIP & SVIP</h4>
+                                    <p className="text-xs text-slate-400">
+                                        Enter Target User ID above and strip VIP, SVIP, or both immediately.
+                                    </p>
+                                </div>
+                                <div className="grid grid-cols-3 gap-2">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        disabled={revoking}
+                                        onClick={() => handleRevokeMembership('vip')}
+                                        className="border-rose-500/40 text-rose-300 hover:bg-rose-950/40 text-xs font-bold"
+                                    >
+                                        Remove VIP
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        disabled={revoking}
+                                        onClick={() => handleRevokeMembership('svip')}
+                                        className="border-rose-500/40 text-rose-300 hover:bg-rose-950/40 text-xs font-bold"
+                                    >
+                                        Remove SVIP
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        disabled={revoking}
+                                        onClick={() => handleRevokeMembership('all')}
+                                        className="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold"
+                                    >
+                                        Remove Both
+                                    </Button>
+                                </div>
+                            </div>
                         </CardContent>
                     </Card>
                 </TabsContent>

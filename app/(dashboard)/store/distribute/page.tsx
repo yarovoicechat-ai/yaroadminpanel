@@ -184,7 +184,8 @@ const DURATION_PRESETS = [
 export default function AssetDistributionPage() {
     // Current User Role
     const [currentRole, setCurrentRole] = useState<string>('owner');
-    const isOwner = currentRole === 'owner';
+    const isOwner = currentRole === 'owner' || ['superadmin', 'super-admin', 'admin'].includes(currentRole);
+    const canAllocateQuota = ['owner', 'superadmin', 'super-admin', 'admin'].includes(currentRole);
     const isOperator = ['operator', 'superAdmin', 'super-admin'].includes(currentRole);
 
     // Active Navigation Sub-Tab
@@ -258,7 +259,7 @@ export default function AssetDistributionPage() {
     const fetchQuotas = useCallback(async () => {
         try {
             setLoadingQuotas(true);
-            const url = isOwner ? '/api/admin/asset-quota' : '/api/admin/asset-quota/available';
+            const url = canAllocateQuota ? '/api/admin/asset-quota' : '/api/admin/asset-quota/available';
             const res = await apiClient.get<any>(url);
             if (res.success && res.data) {
                 setQuotas(res.data || []);
@@ -321,10 +322,7 @@ export default function AssetDistributionPage() {
         try {
             const res = await apiClient.get<any>(`/api/store/user-lookup?query=${encodeURIComponent(val.trim())}`);
             if (res.success && res.data) {
-                const ops = (res.data.users || []).filter((u: any) =>
-                    ['operator', 'superadmin', 'super-admin', 'admin'].includes(String(u.role).toLowerCase())
-                );
-                setOperatorLookupResults(ops);
+                setOperatorLookupResults(res.data.users || []);
             }
         } catch {
             setOperatorLookupResults([]);
@@ -628,7 +626,7 @@ export default function AssetDistributionPage() {
                     <span>Bulk Send by Role / Group</span>
                 </Button>
 
-                {isOwner && (
+                {canAllocateQuota && (
                     <>
                         <Button
                             size="sm"
@@ -637,7 +635,7 @@ export default function AssetDistributionPage() {
                             className={`gap-1.5 text-xs font-semibold ${activeTab === 'allocate' ? 'bg-amber-600 hover:bg-amber-700 text-white' : 'text-slate-400 hover:text-slate-200'}`}
                         >
                             <Boxes className="h-4 w-4" />
-                            <span>Allocate Stock to Operators (Owner) {allocationBatch.length > 0 && `(${allocationBatch.length})`}</span>
+                            <span>Allocate Asset Quota to Any ID {allocationBatch.length > 0 && `(${allocationBatch.length})`}</span>
                         </Button>
 
                         <Button
@@ -647,7 +645,7 @@ export default function AssetDistributionPage() {
                             className={`gap-1.5 text-xs font-semibold ${activeTab === 'quotas' ? 'bg-sky-600 hover:bg-sky-700 text-white' : 'text-slate-400 hover:text-slate-200'}`}
                         >
                             <Layers className="h-4 w-4" />
-                            <span>Operator Stock Ledger</span>
+                            <span>Allocated Quotas Ledger</span>
                         </Button>
                     </>
                 )}
@@ -1083,11 +1081,11 @@ export default function AssetDistributionPage() {
                     <CardContent className="pt-6 space-y-6 max-w-4xl">
                         {/* 1. Select Operator */}
                         <div className="space-y-2">
-                            <label className="text-xs font-bold text-slate-200">1. Select Target Operator</label>
+                            <label className="text-xs font-bold text-slate-200">1. Select Target User ID (Any ID / Operator / Manager)</label>
                             <div className="relative">
                                 <Search className="absolute left-3 top-3 h-4 w-4 text-slate-500" />
                                 <Input
-                                    placeholder="Search Operator by Name, Numeric ID, or Phone..."
+                                    placeholder="Search by User Name, Numeric ID, or Phone..."
                                     value={operatorSearchQuery}
                                     onChange={(e) => handleSearchOperators(e.target.value)}
                                     className="pl-9 bg-slate-950 border-slate-800 text-slate-200 text-xs"
