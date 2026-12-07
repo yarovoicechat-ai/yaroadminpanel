@@ -9,6 +9,7 @@ export default function OperatorRequestsPage() {
             roleTitle="Operator"
             roleKey="operator"
             requestType="Operator Request"
+            recruitmentRoleSlug="operator"
             accentGradient="from-amber-400 via-orange-400 to-rose-400"
         />
     );

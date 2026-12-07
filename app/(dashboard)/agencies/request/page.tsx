@@ -9,6 +9,7 @@ export default function AgencyRequestsPage() {
             roleTitle="Agency"
             roleKey="agency"
             requestType="Agency Request"
+            recruitmentRoleSlug="agency"
             createHref="/agencies/add"
             createLabel="Add Agency"
             accentGradient="from-pink-400 via-rose-400 to-amber-400"

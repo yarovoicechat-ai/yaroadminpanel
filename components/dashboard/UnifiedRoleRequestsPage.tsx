@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiClient } from '@/lib/apiClient';
+import { fetchRequestRecords, extractRequestRecords } from '@/lib/requestRecords';
 import { useAuth } from '@/contexts/AuthContext';
 import { ApprovalSuccessDialog, ApprovalCredentials } from '@/components/requests/ApprovalSuccessDialog';
 import { DeleteRequestButton } from '@/components/requests/DeleteRequestButton';
@@ -167,24 +168,19 @@ export default function UnifiedRoleRequestsPage({
         try {
             const queryParams = { requestType, ...(extraQueryParams || {}) };
             const [emsRes, recRes] = await Promise.allSettled([
-                apiClient.get('/api/ems/requests', queryParams),
+                fetchRequestRecords(apiClient.get.bind(apiClient), '/api/ems/requests', queryParams),
                 recruitmentRoleSlug
-                    ? apiClient.get('/api/recruitment/admin/applications', { role: recruitmentRoleSlug })
-                    : Promise.resolve(null),
+                    ? fetchRequestRecords(apiClient.get.bind(apiClient), '/api/recruitment/admin/applications', { role: recruitmentRoleSlug })
+                    : Promise.resolve([]),
             ]);
 
-            const extractArr = (res: any): any[] => {
-                if (!res) return [];
-                if (Array.isArray(res)) return res;
-                if (Array.isArray(res?.data)) return res.data;
-                if (Array.isArray(res?.data?.data)) return res.data.data;
-                if (Array.isArray(res?.data?.requests)) return res.data.requests;
-                if (Array.isArray(res?.data?.applications)) return res.data.applications;
-                return [];
-            };
+            if (emsRes.status === 'rejected' && (!recruitmentRoleSlug || recRes.status === 'rejected')) {
+                const reason: any = emsRes.reason || (recRes.status === 'rejected' ? recRes.reason : null);
+                throw new Error(reason?.message || `Failed to load ${roleTitle} requests`);
+            }
 
-            const emsList = emsRes.status === 'fulfilled' ? extractArr(emsRes.value) : [];
-            const recList = recRes.status === 'fulfilled' ? extractArr(recRes.value) : [];
+            const emsList = emsRes.status === 'fulfilled' ? extractRequestRecords(emsRes.value) : [];
+            const recList = recRes.status === 'fulfilled' ? extractRequestRecords(recRes.value) : [];
 
             const seen = new Set<string>();
             const rawList: any[] = [];

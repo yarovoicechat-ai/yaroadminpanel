@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiClient } from '@/lib/apiClient';
+import { fetchRequestRecords, extractRequestRecords } from '@/lib/requestRecords';
 import { useAuth } from '@/contexts/AuthContext';
 import { ApprovalSuccessDialog, ApprovalCredentials } from '@/components/requests/ApprovalSuccessDialog';
 import { DeleteRequestButton } from '@/components/requests/DeleteRequestButton';
@@ -221,10 +222,41 @@ export default function HostRequestsPage() {
     const fetchRequests = useCallback(async () => {
         setLoading(true);
         try {
-            const res = await apiClient.get('/api/ems/requests', { requestType: 'Host Request' });
-            const items: any[] = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : Array.isArray(res?.data?.requests) ? res.data.requests : (res?.data?.data ?? []);
-            if (res && res.success !== false) {
-                const apiData: HostRequestData[] = items.map((item: any, idx: number) => {
+            const [emsRes, recRes] = await Promise.allSettled([
+                fetchRequestRecords(apiClient.get.bind(apiClient), '/api/ems/requests', { requestType: 'Host Request' }),
+                fetchRequestRecords(apiClient.get.bind(apiClient), '/api/recruitment/admin/applications', { role: 'host' }),
+            ]);
+
+            if (emsRes.status === 'rejected' && recRes.status === 'rejected') {
+                throw emsRes.reason || recRes.reason;
+            }
+
+            const emsItems = emsRes.status === 'fulfilled' ? extractRequestRecords(emsRes.value) : [];
+            const recItems = recRes.status === 'fulfilled' ? extractRequestRecords(recRes.value) : [];
+            const seenKeys = new Set<string>();
+            const items: any[] = [];
+            for (const rawItem of [...emsItems, ...recItems]) {
+                const rawEmail = String(rawItem?.data?.email || rawItem?.applicant?.email || rawItem?.email || '').toLowerCase().trim();
+                const rawId = String(rawItem?._id || rawItem?.id || rawItem?.applicationId || '').trim();
+                if ((rawId && seenKeys.has(rawId)) || (rawEmail && seenKeys.has(`e:${rawEmail}`))) continue;
+                if (rawId) seenKeys.add(rawId);
+                if (rawEmail) seenKeys.add(`e:${rawEmail}`);
+                items.push(
+                    rawItem?.data
+                        ? rawItem
+                        : {
+                            ...rawItem,
+                            data: {
+                                ...(rawItem?.roleData || {}),
+                                ...(rawItem?.applicant || {}),
+                                phoneNumber: rawItem?.applicant?.phone || rawItem?.roleData?.phone || '',
+                                mobile: rawItem?.applicant?.phone || rawItem?.roleData?.phone || '',
+                                meethiChatId: rawItem?.applicationId || '',
+                            },
+                        }
+                );
+            }
+            const apiData: HostRequestData[] = items.map((item: any, idx: number) => {
                     const d = item.data || {};
                     const inviterObj = typeof item.submittedBy === 'object' && item.submittedBy ? item.submittedBy : null;
                     const inviterName = String(
@@ -282,10 +314,7 @@ export default function HostRequestsPage() {
                         ]
                     };
                 });
-                setRequests(apiData);
-            } else {
-                setRequests([]);
-            }
+            setRequests(apiData);
         } catch (err: any) {
             console.error('Failed to load host requests:', err);
             toast.error(err?.message || 'Failed to load requests. Please refresh.');

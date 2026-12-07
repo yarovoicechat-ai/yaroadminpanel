@@ -9,6 +9,7 @@ export default function CustomerSupportRequestsPage() {
             roleTitle="Customer Support"
             roleKey="customer-support"
             requestType="Customer Support Request"
+            recruitmentRoleSlug="customer-service"
             accentGradient="from-cyan-400 via-sky-400 to-blue-400"
         />
     );

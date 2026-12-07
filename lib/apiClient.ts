@@ -121,7 +121,7 @@ class ApiClient {
         return data;
     }
 
-    private async fetchWithTimeout(url: string, options: RequestInit, timeoutMs = 15000): Promise<Response> {
+    private async fetchWithTimeout(url: string, options: RequestInit, timeoutMs = 30000): Promise<Response> {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), timeoutMs);
         try {

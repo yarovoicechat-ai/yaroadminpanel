@@ -69,7 +69,7 @@ export default function RequestCenter() {
   const fetchRequests = async () => {
     try {
       setLoading(true);
-      const res = await apiClient.get(`/api/ems/requests?status=${statusFilter}`);
+      const res = await apiClient.get(`/api/ems/requests?status=${statusFilter}&limit=100`);
       if (res.success && res.data) {
         const payload = res.data as unknown;
         const rows = Array.isArray(payload)

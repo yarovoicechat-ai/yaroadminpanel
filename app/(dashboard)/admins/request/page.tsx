@@ -11,6 +11,7 @@ export default function AdminRequestsPage() {
             roleTitle="Admin"
             roleKey="admin"
             requestType="Admin Request"
+            recruitmentRoleSlug="admin"
             extraQueryParams={ADMIN_EXTRA_PARAMS}
             createHref="/admins/add"
             createLabel="Add Admin"

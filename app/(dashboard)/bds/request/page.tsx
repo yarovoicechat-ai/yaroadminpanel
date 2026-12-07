@@ -9,6 +9,7 @@ export default function BDRequestsPage() {
             roleTitle="BD"
             roleKey="bd"
             requestType="BD Request"
+            recruitmentRoleSlug="bd"
             createHref="/bds/create"
             createLabel="Add BD"
             accentGradient="from-sky-400 via-blue-400 to-indigo-400"
