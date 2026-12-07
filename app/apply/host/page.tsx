@@ -28,6 +28,7 @@ function HostFormContent() {
         adharFront: '',
         adharBack: '',
         pan: '',
+        selfieWithIdCard: '',
         linkedin: '',
         portfolio: '',
         experienceLetter: '',
@@ -77,7 +78,8 @@ function HostFormContent() {
             !form.country.trim() ||
             !(form.adharFront || form.idProof) ||
             !(form.adharBack || form.addressProof) ||
-            !form.pan
+            !form.pan ||
+            !form.selfieWithIdCard
         ) {
             toast.error('Please fill in all required fields including Yaro User ID and Documents');
             return;
@@ -89,7 +91,8 @@ function HostFormContent() {
                 { name: 'Resume', documentType: 'Resume', url: form.resume },
                 { name: 'Aadhaar Front', documentType: 'GovtID', url: form.adharFront || form.idProof },
                 { name: 'Aadhaar Back', documentType: 'GovtID', url: form.adharBack || form.addressProof },
-                { name: 'Selfie with ID Card', documentType: 'SelfieWithID', url: form.pan },
+                { name: 'PAN Card', documentType: 'PAN', url: form.pan },
+                { name: 'Selfie with ID Card', documentType: 'SelfieWithID', url: form.selfieWithIdCard },
                 { name: 'Host 30Sec Voice Audition', documentType: 'Voice', url: form.portfolio },
                 { name: 'Portfolio', documentType: 'Portfolio', url: form.portfolio },
                 { name: 'Experience Letter', documentType: 'Experience', url: form.experienceLetter },
@@ -110,7 +113,9 @@ function HostFormContent() {
                 voiceAudioUrl: form.portfolio,
                 audio: form.portfolio,
                 voice: form.portfolio,
-                selfieWithIdCard: form.pan,
+                pan: form.pan,
+                panCard: form.pan,
+                selfieWithIdCard: form.selfieWithIdCard,
                 documents,
                 city: form.city.trim(),
                 state: form.state.trim(),
@@ -366,7 +371,7 @@ function HostFormContent() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <FileUpload
-                            label="Selfie with ID Card"
+                            label="PAN Card Document"
                             name="pan"
                             required
                             value={form.pan}
@@ -376,6 +381,21 @@ function HostFormContent() {
                                 } else if (fileOrUrl instanceof File) {
                                     const reader = new FileReader();
                                     reader.onloadend = () => setForm(prev => ({ ...prev, pan: reader.result as string }));
+                                    reader.readAsDataURL(fileOrUrl);
+                                }
+                            }}
+                        />
+                        <FileUpload
+                            label="Selfie with ID Card"
+                            name="selfieWithIdCard"
+                            required
+                            value={form.selfieWithIdCard}
+                            onChange={(fileOrUrl) => {
+                                if (typeof fileOrUrl === 'string') {
+                                    setForm(prev => ({ ...prev, selfieWithIdCard: fileOrUrl }));
+                                } else if (fileOrUrl instanceof File) {
+                                    const reader = new FileReader();
+                                    reader.onloadend = () => setForm(prev => ({ ...prev, selfieWithIdCard: reader.result as string }));
                                     reader.readAsDataURL(fileOrUrl);
                                 }
                             }}

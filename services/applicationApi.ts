@@ -51,6 +51,12 @@ export async function submitTeamLeaderApplication(formData: ApplicationFormData)
         if (formData.profilePhoto instanceof File) formDataPayload.append('profilePhoto', formData.profilePhoto);
         else if (typeof formData.profilePhoto === 'string') formDataPayload.append('profilePhotoUrl', formData.profilePhoto);
 
+        if (formData.pan instanceof File) formDataPayload.append('pan', formData.pan);
+        else if (typeof formData.pan === 'string') formDataPayload.append('panCardUrl', formData.pan);
+
+        if (formData.selfieWithIdCard instanceof File) formDataPayload.append('selfieWithIdCard', formData.selfieWithIdCard);
+        else if (typeof formData.selfieWithIdCard === 'string') formDataPayload.append('selfieWithIdCardUrl', formData.selfieWithIdCard);
+
         // Try multipart submission first, fallback to JSON payload
         let response = await fetch(`${API_BASE_URL}/api/teamleader/apply`, {
             method: 'POST',

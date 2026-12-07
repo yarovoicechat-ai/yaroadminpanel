@@ -40,6 +40,7 @@ function SellerFormContent() {
         adharFrontUrl: '',
         adharBackUrl: '',
         panCardUrl: '',
+        selfieWithIdCardUrl: '',
         resumePdfUrl: '',
         agreedToTerms: false,
     });
@@ -109,6 +110,7 @@ function SellerFormContent() {
                     formData.adharFrontUrl ? { name: 'Aadhaar Front', documentType: 'AdharFront', url: formData.adharFrontUrl } : null,
                     formData.adharBackUrl ? { name: 'Aadhaar Back', documentType: 'AdharBack', url: formData.adharBackUrl } : null,
                     formData.panCardUrl ? { name: 'PAN Card', documentType: 'PAN', url: formData.panCardUrl } : null,
+                    formData.selfieWithIdCardUrl ? { name: 'Selfie with ID Card', documentType: 'SelfieWithID', url: formData.selfieWithIdCardUrl } : null,
                     formData.resumePdfUrl ? { name: 'Business Resume / Proof', documentType: 'Resume', url: formData.resumePdfUrl } : null,
                 ].filter(Boolean),
 
@@ -371,6 +373,21 @@ function SellerFormContent() {
                                 } else if (fileOrUrl instanceof File) {
                                     const reader = new FileReader();
                                     reader.onloadend = () => updateField('panCardUrl', reader.result as string);
+                                    reader.readAsDataURL(fileOrUrl);
+                                }
+                            }}
+                        />
+                        <FileUpload
+                            label="Selfie with ID Card"
+                            name="selfieWithIdCardUrl"
+                            required
+                            value={formData.selfieWithIdCardUrl}
+                            onChange={(fileOrUrl) => {
+                                if (typeof fileOrUrl === 'string') {
+                                    updateField('selfieWithIdCardUrl', fileOrUrl);
+                                } else if (fileOrUrl instanceof File) {
+                                    const reader = new FileReader();
+                                    reader.onloadend = () => updateField('selfieWithIdCardUrl', reader.result as string);
                                     reader.readAsDataURL(fileOrUrl);
                                 }
                             }}

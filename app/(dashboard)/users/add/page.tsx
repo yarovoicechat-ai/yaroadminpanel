@@ -24,11 +24,13 @@ export default function AddUserPage() {
     const [coins, setCoins] = useState('10000');
     const [diamonds, setDiamonds] = useState('1000');
     const [customUserId, setCustomUserId] = useState('');
+    const [customRoomId, setCustomRoomId] = useState('');
     const [accountType, setAccountType] = useState<'fake' | 'test'>('fake');
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const [createdCredentials, setCreatedCredentials] = useState<{
         userId: number;
+        roomId?: string;
         name: string;
         phoneNumber: string;
         password: string;
@@ -51,6 +53,7 @@ export default function AddUserPage() {
         setCoins('10000');
         setDiamonds('1000');
         setCustomUserId('');
+        setCustomRoomId('');
         toast.info("Auto-filled random test user details!");
     };
 
@@ -92,18 +95,26 @@ export default function AddUserPage() {
             if (customUserId.trim()) {
                 payload.customUserId = parseInt(customUserId.trim());
             }
+            if (customRoomId.trim()) {
+                payload.customRoomId = customRoomId.trim();
+            }
 
             const res = await apiClient.post(API_ENDPOINTS.USERS.CREATE_FAKE, payload);
 
             if (res.success && res.data) {
                 const creds = res.data.loginCredentials || {
                     userId: res.data.userId,
+                    roomId: res.data.roomId,
                     name: res.data.name,
                     phoneNumber: res.data.phoneNumber,
                     password: password.trim(),
                     isTestAccount: accountType === 'test'
                 };
-                setCreatedCredentials({ ...creds, isTestAccount: accountType === 'test' });
+                setCreatedCredentials({
+                    ...creds,
+                    roomId: creds.roomId || res.data.roomId || (customRoomId.trim() || undefined),
+                    isTestAccount: accountType === 'test',
+                });
                 toast.success(`Successfully registered ${accountType === 'test' ? 'Test ID' : 'User'} "${name}" (ID: #${creds.userId})`);
             } else {
                 toast.error(res.message || "Failed to register account");
@@ -164,6 +175,22 @@ export default function AddUserPage() {
                                 <span className="text-slate-400">User ID {createdCredentials.isTestAccount ? '(Panel only)' : ''}:</span>
                                 <span className="font-bold text-slate-100 font-mono">#{createdCredentials.userId}</span>
                             </div>
+                            {createdCredentials.roomId && (
+                                <div className="flex items-center justify-between text-sm">
+                                    <span className="text-slate-400">Assigned Room ID:</span>
+                                    <div className="flex items-center gap-2">
+                                        <span className="font-bold text-cyan-300 font-mono">#{createdCredentials.roomId}</span>
+                                        <Button
+                                            size="sm"
+                                            variant="ghost"
+                                            className="h-7 w-7 p-0"
+                                            onClick={() => handleCopy(createdCredentials.roomId!, 'Room ID')}
+                                        >
+                                            {copiedField === 'Room ID' ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5 text-slate-400" />}
+                                        </Button>
+                                    </div>
+                                </div>
+                            )}
                             <div className="flex items-center justify-between text-sm">
                                 <span className="text-slate-400">Display Name:</span>
                                 <span className="font-semibold text-slate-100">{createdCredentials.name}</span>
@@ -216,7 +243,7 @@ export default function AddUserPage() {
                                 variant="outline"
                                 className="flex-1"
                                 onClick={() => {
-                                    const fullCreds = `Phone: ${createdCredentials.phoneNumber}\nPassword: ${createdCredentials.password}\nUser ID: ${createdCredentials.userId}`;
+                                    const fullCreds = `Phone: ${createdCredentials.phoneNumber}\nPassword: ${createdCredentials.password}\nUser ID: ${createdCredentials.userId}${createdCredentials.roomId ? `\nRoom ID: ${createdCredentials.roomId}` : ''}`;
                                     handleCopy(fullCreds, 'Login Details');
                                 }}
                             >
@@ -372,6 +399,16 @@ export default function AddUserPage() {
                                         onChange={(e) => setCustomUserId(e.target.value)}
                                     />
                                 </div>
+                            </div>
+
+                            <div className="space-y-2">
+                                <label className="text-sm font-semibold text-slate-300">Custom Room ID (Optional · 9 digits)</label>
+                                <Input
+                                    type="number"
+                                    placeholder="e.g. 123456789 (assigns personal room directly)"
+                                    value={customRoomId}
+                                    onChange={(e) => setCustomRoomId(e.target.value)}
+                                />
                             </div>
 
                             <div className="grid grid-cols-2 gap-4">

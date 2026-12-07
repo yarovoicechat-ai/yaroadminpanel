@@ -38,6 +38,7 @@ const initialFormData: ApplicationFormData = {
     adharFront: null,
     adharBack: null,
     pan: null,
+    selfieWithIdCard: null,
     portfolioPdf: null,
     experienceLetter: null,
     addressProof: null,
@@ -421,6 +422,12 @@ function TeamLeaderApplicationContent() {
                                 name="pan"
                                 value={formData.pan || null}
                                 onChange={(file) => handleTextChange('pan', file)}
+                            />
+                            <FileUpload
+                                label="Selfie with ID Card"
+                                name="selfieWithIdCard"
+                                value={formData.selfieWithIdCard || null}
+                                onChange={(file) => handleTextChange('selfieWithIdCard', file)}
                             />
                             <FileUpload
                                 label="Profile Photo"

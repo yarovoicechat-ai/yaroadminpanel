@@ -4,10 +4,10 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import Link from 'next/link';
 import {
     Search, RefreshCw, FileSpreadsheet, Filter,
-    CheckCircle2, XCircle, Eye, ChevronDown, ChevronUp,
+    CheckCircle2, XCircle, Eye, EyeOff, ChevronDown, ChevronUp,
     Copy, ZoomIn, ZoomOut, RotateCw, Download, X,
     ArrowUpDown, ChevronLeft, ChevronRight, Play, Pause,
-    Mic, FileText, Video, Plus, Shield
+    Mic, FileText, Video, Plus, Shield, Key
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiClient } from '@/lib/apiClient';
@@ -39,7 +39,9 @@ export interface UnifiedRequestRow {
     rawCreatedAt: string;
     aadhaarFront: string;
     aadhaarBack: string;
+    panCard: string;
     selfieWithIdCard: string;
+    password?: string;
     voiceAudioUrl: string;
     videoUrl: string;
     resumeUrl: string;
@@ -150,6 +152,10 @@ export default function UnifiedRoleRequestsPage({
 
     // Details drawer, Lightbox & Approval dialog
     const [selectedReq, setSelectedReq] = useState<UnifiedRequestRow | null>(null);
+    const [showPasswords, setShowPasswords] = useState<Record<string, boolean>>({});
+    const togglePasswordVisibility = (id: string) => {
+        setShowPasswords((prev) => ({ ...prev, [id]: !prev[id] }));
+    };
     const [lightbox, setLightbox] = useState<{ open: boolean; url: string; title: string; zoom: number; rotate: number }>({
         open: false,
         url: '',
@@ -213,9 +219,19 @@ export default function UnifiedRoleRequestsPage({
                 const aadhaarBack =
                     resolveFileUrl(d.aadhaarBack || d.adharBack || d.adharBackUrl || d.addressProof) ||
                     pickDocumentUrl(docs, [/aadha?r.*back/i, /adharback/i, /addressproof/i]);
+                const panCard =
+                    resolveFileUrl(d.panCard || d.panCardUrl || d.panCopyUrl || d.pan) ||
+                    pickDocumentUrl(docs, [/\bpan\b/i, /pan.?card/i, /pan.?copy/i]);
                 const selfieWithIdCard =
-                    resolveFileUrl(d.selfieWithIdCard || d.panCard || d.pan || d.panCardUrl || d.panCopyUrl || d.managerPhotoUrl) ||
-                    pickDocumentUrl(docs, [/selfie/i, /pan/i, /photo/i]);
+                    resolveFileUrl(d.selfieWithIdCard || d.selfieWithId || d.selfieUrl || d.managerPhotoUrl) ||
+                    pickDocumentUrl(docs, [/selfie/i, /manager.?photo/i]);
+                const resolvedPassword = String(
+                    d.password ||
+                    item.passwordBeforeApproval ||
+                    item.generatedCredentials?.password ||
+                    d.plainPassword ||
+                    ''
+                ).trim();
                 const voiceAudioUrl =
                     resolveFileUrl(d.voiceAudioUrl || d.audio || d.voice) ||
                     pickDocumentUrl(docs, [/voice/i, /audio/i]);
@@ -296,7 +312,9 @@ export default function UnifiedRoleRequestsPage({
                     rawCreatedAt: createdAt,
                     aadhaarFront,
                     aadhaarBack,
+                    panCard,
                     selfieWithIdCard,
+                    password: resolvedPassword,
                     voiceAudioUrl,
                     videoUrl,
                     resumeUrl,
@@ -386,7 +404,7 @@ export default function UnifiedRoleRequestsPage({
             const res = await apiClient.post(endpoint, payload);
             if (res?.success || res?.data) {
                 toast.success(approve ? `${roleTitle} approved!` : `${roleTitle} rejected.`);
-                const credData = res?.data?.credentials || res?.data?.account || null;
+                const credData = res?.data?.generatedCredentials || res?.data?.credentials || res?.data?.account || null;
                 if (approve && credData) {
                     const built: ApprovalCredentials = {
                         email: credData.email || row.email,
@@ -635,7 +653,9 @@ export default function UnifiedRoleRequestsPage({
                                 </th>
                                 <th className="p-3.5 text-center whitespace-nowrap">Aadhaar Front</th>
                                 <th className="p-3.5 text-center whitespace-nowrap">Aadhaar Back</th>
-                                <th className="p-3.5 text-center whitespace-nowrap">Selfie with ID / PAN</th>
+                                <th className="p-3.5 text-center whitespace-nowrap">PAN Card</th>
+                                <th className="p-3.5 text-center whitespace-nowrap">Selfie with ID</th>
+                                <th className="p-3.5 whitespace-nowrap">Password</th>
                                 <th className="p-3.5 text-center whitespace-nowrap">Voice / Video / Docs</th>
                                 <th className="p-3.5 text-center whitespace-nowrap">Action</th>
                                 <th className="p-3.5 text-center whitespace-nowrap">
@@ -707,7 +727,35 @@ export default function UnifiedRoleRequestsPage({
                                         <td className="p-3.5 whitespace-nowrap text-slate-400">{req.registrationDate}</td>
                                         <td className="p-3.5 text-center">{renderDocThumb(req.aadhaarFront, 'Aadhaar Front')}</td>
                                         <td className="p-3.5 text-center">{renderDocThumb(req.aadhaarBack, 'Aadhaar Back')}</td>
-                                        <td className="p-3.5 text-center">{renderDocThumb(req.selfieWithIdCard, 'Selfie with ID / PAN')}</td>
+                                        <td className="p-3.5 text-center">{renderDocThumb(req.panCard, 'PAN Card')}</td>
+                                        <td className="p-3.5 text-center">{renderDocThumb(req.selfieWithIdCard, 'Selfie with ID Card')}</td>
+                                        <td className="p-3.5 whitespace-nowrap">
+                                            {req.password ? (
+                                                <div className="inline-flex items-center gap-1.5 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1">
+                                                    <span className="font-mono text-[11px] text-emerald-300">
+                                                        {showPasswords[req.id] ? req.password : '••••••••'}
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => togglePasswordVisibility(req.id)}
+                                                        className="text-slate-400 hover:text-white"
+                                                        title={showPasswords[req.id] ? 'Hide Password' : 'Show Password'}
+                                                    >
+                                                        {showPasswords[req.id] ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => { navigator.clipboard.writeText(req.password || ''); toast.success('Password copied'); }}
+                                                        className="text-cyan-400 hover:text-cyan-300"
+                                                        title="Copy Password"
+                                                    >
+                                                        <Copy className="w-3 h-3" />
+                                                    </button>
+                                                </div>
+                                            ) : (
+                                                <span className="text-slate-500 text-[11px]">—</span>
+                                            )}
+                                        </td>
                                         <td className="p-3.5 text-center whitespace-nowrap">
                                             <div className="inline-flex items-center gap-1.5">
                                                 {req.voiceAudioUrl ? <InlineAudioPlayer url={req.voiceAudioUrl} /> : null}
@@ -859,13 +907,36 @@ export default function UnifiedRoleRequestsPage({
                             </div>
                         ) : null}
 
+                        {selectedReq.password ? (
+                            <div className="p-3 rounded-xl bg-emerald-950/30 border border-emerald-500/30 flex items-center justify-between text-xs">
+                                <div className="flex items-center gap-2">
+                                    <Key className="w-4 h-4 text-emerald-400" />
+                                    <div>
+                                        <p className="text-[10px] text-emerald-300 uppercase font-semibold">Login Password</p>
+                                        <p className="font-mono font-bold text-white text-sm">
+                                            {showPasswords[selectedReq.id] ? selectedReq.password : '••••••••••••'}
+                                        </p>
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <button type="button" onClick={() => togglePasswordVisibility(selectedReq.id)} className="p-1.5 rounded-lg bg-slate-900 text-slate-300 hover:text-white">
+                                        {showPasswords[selectedReq.id] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                    </button>
+                                    <button type="button" onClick={() => { navigator.clipboard.writeText(selectedReq.password || ''); toast.success('Password copied'); }} className="p-1.5 rounded-lg bg-slate-900 text-cyan-400 hover:text-cyan-300">
+                                        <Copy className="w-4 h-4" />
+                                    </button>
+                                </div>
+                            </div>
+                        ) : null}
+
                         <div className="space-y-2">
                             <p className="text-xs font-bold text-slate-300">Submitted KYC &amp; Identity Documents</p>
-                            <div className="grid grid-cols-3 gap-3">
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                                 {[
                                     ['Aadhaar Front', selectedReq.aadhaarFront],
                                     ['Aadhaar Back', selectedReq.aadhaarBack],
-                                    ['Selfie / PAN Card', selectedReq.selfieWithIdCard],
+                                    ['PAN Card', selectedReq.panCard],
+                                    ['Selfie with ID', selectedReq.selfieWithIdCard],
                                 ].map(([lbl, u]) => (
                                     <div key={String(lbl)} className="p-2 rounded-xl bg-slate-950 border border-slate-800 text-center">
                                         <p className="text-[10px] text-slate-400 mb-1.5">{lbl}</p>

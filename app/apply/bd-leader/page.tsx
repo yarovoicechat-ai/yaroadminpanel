@@ -44,6 +44,7 @@ function BdLeaderFormContent() {
         adharFrontUrl: '',
         adharBackUrl: '',
         panCardUrl: '',
+        selfieWithIdCardUrl: '',
         resumePdfUrl: '',
         experienceProofUrl: '',
         agreedToTerms: false,
@@ -117,6 +118,7 @@ function BdLeaderFormContent() {
                     formData.adharFrontUrl ? { name: 'Aadhaar Front', documentType: 'AdharFront', url: formData.adharFrontUrl } : null,
                     formData.adharBackUrl ? { name: 'Aadhaar Back', documentType: 'AdharBack', url: formData.adharBackUrl } : null,
                     formData.panCardUrl ? { name: 'PAN Card', documentType: 'PAN', url: formData.panCardUrl } : null,
+                    formData.selfieWithIdCardUrl ? { name: 'Selfie with ID Card', documentType: 'SelfieWithID', url: formData.selfieWithIdCardUrl } : null,
                     formData.govtIdUrl ? { name: 'Government ID', documentType: 'GovtID', url: formData.govtIdUrl } : null,
                     formData.resumePdfUrl ? { name: 'Resume PDF', documentType: 'Resume', url: formData.resumePdfUrl } : null,
                     formData.experienceProofUrl ? { name: 'Leadership Proof', documentType: 'Certificate', url: formData.experienceProofUrl } : null,
@@ -407,12 +409,21 @@ function BdLeaderFormContent() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label className="text-xs font-semibold text-white/80 block mb-1">PAN Card / Govt ID</label>
+                            <label className="text-xs font-semibold text-white/80 block mb-1">PAN Card</label>
                             <FileUpload
                                 label="Upload PAN Card"
                                 name="panCardUrl"
                                 value={formData.panCardUrl}
                                 onChange={url => updateField('panCardUrl', url)}
+                            />
+                        </div>
+                        <div>
+                            <label className="text-xs font-semibold text-white/80 block mb-1">Selfie with ID Card</label>
+                            <FileUpload
+                                label="Upload Selfie with ID Card"
+                                name="selfieWithIdCardUrl"
+                                value={formData.selfieWithIdCardUrl}
+                                onChange={url => updateField('selfieWithIdCardUrl', url)}
                             />
                         </div>
                         <div>

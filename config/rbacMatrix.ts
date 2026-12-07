@@ -60,7 +60,6 @@ const SUPER_ADMIN_DENIED_ROUTES = [
 const ADMIN_DENIED_ROUTES = [
   '/users',
   '/super-admins',
-  '/admins',
   '/avatar-requests',
   '/bios',
   '/host-management',
@@ -99,7 +98,6 @@ const OPERATOR_DENIED_ROUTES = [
   '/api-center',
   '/sellers',
   '/deletions',
-  '/bans',
   '/kyc',
   '/withdrawals',
   '/moderation',
@@ -139,6 +137,12 @@ const countryManagerPermissions: RoleDefinition = {
     '/recruitment',
     '/requests',
     '/referrals/links',
+    '/bans',
+    '/bans/id',
+    '/bans/device',
+    '/bans/users',
+    '/bans/history',
+    '/official-id-powers',
   ],
   allowedModules: [
     'dashboard',
@@ -157,7 +161,7 @@ const countryManagerPermissions: RoleDefinition = {
     'referrals',
     'Referrals',
   ],
-  allowedActions: ['view', 'read', 'create', 'update', 'approve', 'reject', 'list'],
+  allowedActions: ['view', 'read', 'create', 'update', 'approve', 'reject', 'list', 'idBan', 'deviceBan'],
 };
 
 const stateManagerPermissions: RoleDefinition = {
@@ -191,6 +195,12 @@ const stateManagerPermissions: RoleDefinition = {
     '/recruitment',
     '/requests',
     '/referrals/links',
+    '/bans',
+    '/bans/id',
+    '/bans/device',
+    '/bans/users',
+    '/bans/history',
+    '/official-id-powers',
   ],
   allowedModules: [
     'dashboard',
@@ -208,7 +218,7 @@ const stateManagerPermissions: RoleDefinition = {
     'referrals',
     'Referrals',
   ],
-  allowedActions: ['view', 'read', 'create', 'update', 'approve', 'reject', 'list'],
+  allowedActions: ['view', 'read', 'create', 'update', 'approve', 'reject', 'list', 'idBan', 'deviceBan'],
 };
 
 export const ROLE_PERMISSION_MATRIX: Record<string, RoleDefinition> = {
@@ -282,6 +292,12 @@ export const ROLE_PERMISSION_MATRIX: Record<string, RoleDefinition> = {
       '/cp',
       '/gifts',
       '/gifts/*',
+      '/bans',
+      '/bans/id',
+      '/bans/device',
+      '/bans/users',
+      '/bans/history',
+      '/official-id-powers',
     ],
     allowedModules: [
       'Dashboard',
@@ -308,6 +324,9 @@ export const ROLE_PERMISSION_MATRIX: Record<string, RoleDefinition> = {
       '/dashboard',
       '/app-releases',
       '/screen-security',
+      '/admins',
+      '/admins/create',
+      '/admins/request',
       '/bd-leaders',
       '/bd-leaders/create',
       '/bd-leaders/request',
@@ -359,6 +378,12 @@ export const ROLE_PERMISSION_MATRIX: Record<string, RoleDefinition> = {
       '/cp',
       '/gifts',
       '/gifts/*',
+      '/bans',
+      '/bans/id',
+      '/bans/device',
+      '/bans/users',
+      '/bans/history',
+      '/official-id-powers',
     ],
     allowedModules: [
       'Dashboard',
@@ -366,6 +391,7 @@ export const ROLE_PERMISSION_MATRIX: Record<string, RoleDefinition> = {
       'Finance',
       'Reports',
       'Settings',
+      'Admin',
       'Agency',
       'Host',
       'CustomerSupport',
@@ -435,6 +461,12 @@ export const ROLE_PERMISSION_MATRIX: Record<string, RoleDefinition> = {
       '/levels',
       '/family',
       '/cp',
+      '/bans',
+      '/bans/id',
+      '/bans/device',
+      '/bans/users',
+      '/bans/history',
+      '/official-id-powers',
     ],
     allowedModules: [
       'Dashboard',

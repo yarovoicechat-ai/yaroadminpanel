@@ -40,6 +40,7 @@ export interface ApplicationFormData {
     adharFront?: File | string | null;
     adharBack?: File | string | null;
     pan?: File | string | null;
+    selfieWithIdCard?: File | string | null;
 
     // Declaration
     confirmedTrue: boolean;

@@ -42,6 +42,8 @@ import { apiClient } from '@/lib/apiClient';
 interface OfficialPowers {
     canBanRoom: boolean;
     canBanUser: boolean;
+    canBanDevice: boolean;
+    canManageAdmins: boolean;
     canGhostEntry: boolean;
     canBypassRoomLock: boolean;
     canKickAnyUser: boolean;
@@ -71,6 +73,8 @@ interface EmpoweredUser {
 const DEFAULT_POWERS: OfficialPowers = {
     canBanRoom: false,
     canBanUser: false,
+    canBanDevice: false,
+    canManageAdmins: false,
     canGhostEntry: false,
     canBypassRoomLock: false,
     canKickAnyUser: false,
@@ -89,8 +93,8 @@ const BOOLEAN_POWER_DEFINITIONS = [
     {
         key: 'isFullPower' as const,
         title: 'Full Supreme Power ⚡',
-        hindi: 'सभी कमरे, सभी एसेट्स, VIP व पूर्ण शक्ति',
-        description: 'Grants ALL room powers across ALL rooms, Full Store Asset Gifting, VIP/SVIP control, Lock bypass & 100% immunity.',
+        hindi: 'सभी कमरे, एसेट्स, VIP, ID/Device Ban व Admin बनाने का पूर्ण नियंत्रण',
+        description: 'Grants ALL room powers across ALL rooms, ID Ban/Unban, Device Ban/Unban, Admin Creation, Full Store Asset Gifting, VIP/SVIP control & 100% immunity.',
         color: 'border-amber-400/50 text-amber-300 bg-amber-950/30',
         icon: Crown,
     },
@@ -144,11 +148,27 @@ const BOOLEAN_POWER_DEFINITIONS = [
     },
     {
         key: 'canBanUser' as const,
-        title: 'User Ban Control 🔨',
-        hindi: 'यूज़र आईडी बैन करने का अधिकार',
-        description: 'Suspend abusive user accounts from inside voice rooms.',
+        title: 'User ID Ban & Unban 🔨',
+        hindi: 'यूज़र आईडी बैन / अनबैन करने का अधिकार',
+        description: 'Ban or unban any User ID (temporary/permanent) from voice rooms and Me -> Power Manage.',
         color: 'border-orange-500/30 text-orange-400 bg-orange-950/20',
         icon: ShieldBan,
+    },
+    {
+        key: 'canBanDevice' as const,
+        title: 'Device Ban & Unban 📱',
+        hindi: 'डिवाइस आईडी बैन / अनबैन करने का अधिकार',
+        description: 'Ban or unban physical Device IDs directly from Me -> Power Manage.',
+        color: 'border-rose-500/30 text-rose-400 bg-rose-950/20',
+        icon: ShieldAlert,
+    },
+    {
+        key: 'canManageAdmins' as const,
+        title: 'Create Admin & Roles 👤',
+        hindi: 'ऐप से एडमिन, BD व एजेंसी बनाने का अधिकार',
+        description: 'Unlocks Create Admin tab inside Me -> Power Manage to create/promote Admins, BD Leaders, BDs & Agencies.',
+        color: 'border-violet-500/30 text-violet-400 bg-violet-950/20',
+        icon: Sparkles,
     },
     {
         key: 'isGlobalRoomManager' as const,
@@ -296,6 +316,8 @@ export default function OfficialIdPowersPage() {
             if (key === 'isFullPower' && nextVal) {
                 next.canBanRoom = true;
                 next.canBanUser = true;
+                next.canBanDevice = true;
+                next.canManageAdmins = true;
                 next.canGhostEntry = true;
                 next.canBypassRoomLock = true;
                 next.canKickAnyUser = true;
@@ -847,6 +869,9 @@ export default function OfficialIdPowersPage() {
                                                 {p.canKickAnyUser && <Badge className="bg-amber-500/15 text-amber-300 text-[10px]">Kick</Badge>}
                                                 {p.canMuteAnyUser && <Badge className="bg-sky-500/15 text-sky-300 text-[10px]">Mute</Badge>}
                                                 {p.canBanRoom && <Badge className="bg-red-500/15 text-red-300 text-[10px]">Ban Room</Badge>}
+                                                {p.canBanUser && <Badge className="bg-orange-500/15 text-orange-300 text-[10px]">ID Ban</Badge>}
+                                                {p.canBanDevice && <Badge className="bg-rose-500/15 text-rose-300 text-[10px]">Device Ban</Badge>}
+                                                {p.canManageAdmins && <Badge className="bg-violet-500/15 text-violet-300 text-[10px]">Admin Create</Badge>}
                                                 {p.canGrantAssets && <Badge className="bg-pink-500/15 text-pink-300 text-[10px]">Assets ({p.assetGrantMode})</Badge>}
                                                 {p.canManageVip && <Badge className="bg-indigo-500/15 text-indigo-300 text-[10px]">VIP Control</Badge>}
                                             </div>
