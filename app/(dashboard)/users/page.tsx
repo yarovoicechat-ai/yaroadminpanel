@@ -567,7 +567,13 @@ export default function UsersPage() {
             user.name?.toLowerCase().includes(query) ||
             user.email?.toLowerCase().includes(query) ||
             user.userId?.toString().includes(query) ||
-            (user as any).meethiId?.toString().includes(query) ||
+            user._id?.toString().toLowerCase().includes(query) ||
+            (user as any).meethiId?.toString().toLowerCase().includes(query) ||
+            (user as any).customDisplayId?.toString().toLowerCase().includes(query) ||
+            (user as any).equippedCustomId?.toString().toLowerCase().includes(query) ||
+            (user as any).equippedVipId?.toString().toLowerCase().includes(query) ||
+            (user as any).displayId?.toString().toLowerCase().includes(query) ||
+            (user as any).uniqueId?.toString().toLowerCase().includes(query) ||
             user.phoneNumber?.includes(query) ||
             user.userName?.toLowerCase().includes(query) ||
             (user as any).employeeCode?.toLowerCase().includes(query) ||
@@ -684,7 +690,10 @@ export default function UsersPage() {
                                 placeholder="Search users by name/ID..."
                                 className="pl-8 bg-slate-800/50 border-slate-700/50"
                                 value={search}
-                                onChange={(e) => setSearch(e.target.value)}
+                                onChange={(e) => {
+                                    setSearch(e.target.value);
+                                    setPagination((prev) => ({ ...prev, currentPage: 1 }));
+                                }}
                             />
                         </div>
                     </div>
@@ -783,11 +792,20 @@ export default function UsersPage() {
                             <select
                                 className="h-9 w-full rounded-md border border-slate-800 bg-slate-950 px-3 py-1 text-xs text-slate-300 focus:outline-none focus:ring-2 focus:ring-ring"
                                 value={filterRole}
-                                onChange={(e) => setFilterRole(e.target.value)}
+                                onChange={(e) => {
+                                    setFilterRole(e.target.value);
+                                    setPagination((prev) => ({ ...prev, currentPage: 1 }));
+                                }}
                             >
                                 <option value="all">All User Types</option>
                                 <option value="user">User</option>
                                 <option value="host">Host</option>
+                                <option value="agency">Agency</option>
+                                <option value="bd">BD</option>
+                                <option value="bdLeader">BD Leader</option>
+                                <option value="coinSeller">Coin Seller</option>
+                                <option value="customerSupport">Customer Support</option>
+                                <option value="admin">Admin</option>
                             </select>
                         </div>
                         {/* Level Selector */}
