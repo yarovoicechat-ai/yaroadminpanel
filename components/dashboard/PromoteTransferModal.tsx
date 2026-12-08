@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { apiClient } from '@/lib/apiClient';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { useAuth } from '@/contexts/AuthContext';
 
 export interface PromoteTransferTarget {
   kind: 'member' | 'request';
@@ -26,15 +27,16 @@ interface HigherParentOption {
   roleLabel: string;
   roleRank: number;
   referralCode?: string;
+  country?: string;
   state?: string;
 }
 
 const ROLE_OPTIONS = [
   { value: 'operator', label: 'Operator', rank: 90 },
+  { value: 'countryManager', label: 'Country Manager', rank: 86 },
+  { value: 'stateManager', label: 'State Manager', rank: 83 },
   { value: 'superAdmin', label: 'Super Admin', rank: 80 },
   { value: 'admin', label: 'Admin', rank: 70 },
-  { value: 'countryManager', label: 'Country Manager', rank: 60 },
-  { value: 'stateManager', label: 'State Manager', rank: 50 },
   { value: 'bdLeader', label: 'BD Leader', rank: 40 },
   { value: 'bd', label: 'BD', rank: 30 },
   { value: 'teamLeader', label: 'Team Leader', rank: 25 },
@@ -71,6 +73,9 @@ export function PromoteTransferModal({
   onClose: () => void;
   onCompleted: () => void;
 }) {
+  const { user: currentUser } = useAuth();
+  const canonicalActor = normalizeRoleKey(currentUser?.role || 'user');
+  const canPromoteOrTransfer = canonicalActor === 'owner' || canonicalActor === 'operator';
   const [mode, setMode] = useState<'role' | 'transfer'>(initialMode);
   const [selectedRole, setSelectedRole] = useState('host');
   const [reason, setReason] = useState('');
@@ -129,7 +134,7 @@ export function PromoteTransferModal({
     };
   }, [isOpen, target, mode, currentRoleCanonical, parentSearch]);
 
-  if (!isOpen || !target) return null;
+  if (!isOpen || !target || !canPromoteOrTransfer) return null;
 
   const targetOptionRank = ROLE_OPTIONS.find((r) => r.value === selectedRole)?.rank ?? 1;
   const directionBadge =
@@ -306,7 +311,9 @@ export function PromoteTransferModal({
                         <div className="min-w-0">
                           <p className="text-xs font-bold text-white truncate">{opt.name}</p>
                           <p className="text-[11px] text-slate-400 font-mono truncate">
-                            ID: {opt.userId} {opt.referralCode ? `• ${opt.referralCode}` : ''}
+                            ID: {opt.userId}
+                            {opt.referralCode ? ` • ${opt.referralCode}` : ''}
+                            {opt.country || opt.state ? ` • ${[opt.state, opt.country].filter(Boolean).join(', ')}` : ''}
                           </p>
                         </div>
                         <span className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">

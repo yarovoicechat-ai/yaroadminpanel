@@ -17,6 +17,7 @@ import { ApprovalSuccessDialog, ApprovalCredentials } from '@/components/request
 import { DeleteRequestButton } from '@/components/requests/DeleteRequestButton';
 import { PromoteTransferModal, PromoteTransferTarget } from '@/components/dashboard/PromoteTransferModal';
 import { canViewRequestSecrets, redactApprovalCredentials, ManagedRequestRole } from '@/lib/requestVisibility';
+import { normalizeRbacRole } from '@/config/rbacMatrix';
 import { collectRequestDocuments, documentFileType, requestDocumentUrl, sanitizeDocumentUrl, NormalizedRequestDoc } from '@/lib/documentFiles';
 
 export interface UnifiedRequestRow {
@@ -128,6 +129,8 @@ export default function UnifiedRoleRequestsPage({
     accentGradient = 'from-indigo-400 via-purple-400 to-pink-400',
 }: UnifiedRoleRequestsProps) {
     const { user: currentUser } = useAuth();
+    const canonicalActorRole = normalizeRbacRole(currentUser?.role || 'user');
+    const canPromoteOrTransfer = canonicalActorRole === 'owner' || canonicalActorRole === 'operator';
     const mappedVisibilityRole: ManagedRequestRole =
         roleKey === 'agency' ? 'agency' : roleKey === 'host' ? 'host' : roleKey === 'customer-support' ? 'customerSupport' : 'admin';
     const canViewSecrets = canViewRequestSecrets(currentUser?.role, mappedVisibilityRole);
@@ -891,22 +894,26 @@ export default function UnifiedRoleRequestsPage({
                                                         </button>
                                                     </>
                                                 ) : null}
-                                                <button
-                                                    type="button"
-                                                    onClick={() => openPromoteTransfer(req, 'role')}
-                                                    className="p-1.5 rounded-lg bg-amber-600/80 hover:bg-amber-500 text-white transition-colors"
-                                                    title="Promote / Downgrade Role"
-                                                >
-                                                    <ArrowUpDown className="w-3.5 h-3.5" />
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => openPromoteTransfer(req, 'transfer')}
-                                                    className="p-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition-colors"
-                                                    title="Transfer Under Higher Role"
-                                                >
-                                                    <ArrowRightLeft className="w-3.5 h-3.5" />
-                                                </button>
+                                                {canPromoteOrTransfer ? (
+                                                    <>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => openPromoteTransfer(req, 'role')}
+                                                            className="p-1.5 rounded-lg bg-amber-600/80 hover:bg-amber-500 text-white transition-colors"
+                                                            title="Promote / Downgrade Role"
+                                                        >
+                                                            <ArrowUpDown className="w-3.5 h-3.5" />
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => openPromoteTransfer(req, 'transfer')}
+                                                            className="p-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition-colors"
+                                                            title="Transfer Under Higher Role"
+                                                        >
+                                                            <ArrowRightLeft className="w-3.5 h-3.5" />
+                                                        </button>
+                                                    </>
+                                                ) : null}
                                                 <DeleteRequestButton
                                                     requestId={req.id}
                                                     applicantName={req.name}
@@ -1105,22 +1112,26 @@ export default function UnifiedRoleRequestsPage({
                         </div>
 
                         <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-800">
-                            <button
-                                type="button"
-                                onClick={() => openPromoteTransfer(selectedReq, 'role')}
-                                className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold inline-flex items-center gap-1.5"
-                            >
-                                <ArrowUpDown className="w-3.5 h-3.5" />
-                                Promote / Downgrade
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => openPromoteTransfer(selectedReq, 'transfer')}
-                                className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold inline-flex items-center gap-1.5"
-                            >
-                                <ArrowRightLeft className="w-3.5 h-3.5" />
-                                Transfer Under Higher Role
-                            </button>
+                            {canPromoteOrTransfer ? (
+                                <>
+                                    <button
+                                        type="button"
+                                        onClick={() => openPromoteTransfer(selectedReq, 'role')}
+                                        className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold inline-flex items-center gap-1.5"
+                                    >
+                                        <ArrowUpDown className="w-3.5 h-3.5" />
+                                        Promote / Downgrade
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => openPromoteTransfer(selectedReq, 'transfer')}
+                                        className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold inline-flex items-center gap-1.5"
+                                    >
+                                        <ArrowRightLeft className="w-3.5 h-3.5" />
+                                        Transfer Under Higher Role
+                                    </button>
+                                </>
+                            ) : null}
                             {selectedReq.status === 'pending' ? (
                                 <>
                                     <button

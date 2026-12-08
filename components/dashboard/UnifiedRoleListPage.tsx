@@ -203,7 +203,7 @@ export default function UnifiedRoleListPage({ roleKey }: { roleKey: UnifiedRoleK
     const canonicalUserRole = normalizeRbacRole(currentUser?.role || 'user');
     const isOwner = canonicalUserRole === 'owner';
     const canCreateRole = Boolean(config.createHref && isRouteAllowed(canonicalUserRole, config.createHref));
-    const canPromoteOrTransfer = ['owner', 'operator', 'countryManager', 'stateManager', 'superAdmin', 'admin', 'bdLeader'].includes(canonicalUserRole);
+    const canPromoteOrTransfer = canonicalUserRole === 'owner' || canonicalUserRole === 'operator';
 
     const [members, setMembers] = useState<any[]>([]);
     const [stats, setStats] = useState({ total: 0, active: 0, suspended: 0, online: 0, totalBeans: 0, totalDiamonds: 0 });
@@ -900,22 +900,26 @@ export default function UnifiedRoleListPage({ roleKey }: { roleKey: UnifiedRoleK
 
                                     {downlineData?.member ? (
                                         <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-800">
-                                            <Button
-                                                size="sm"
-                                                variant="outline"
-                                                className="border-amber-500/40 text-amber-300"
-                                                onClick={() => openMemberPromoteTransfer(downlineData.member, 'role')}
-                                            >
-                                                <ArrowUpDown className="w-3.5 h-3.5 mr-1.5" /> Promote / Downgrade
-                                            </Button>
-                                            <Button
-                                                size="sm"
-                                                variant="outline"
-                                                className="border-emerald-500/40 text-emerald-300"
-                                                onClick={() => openMemberPromoteTransfer(downlineData.member, 'transfer')}
-                                            >
-                                                <ArrowRightLeft className="w-3.5 h-3.5 mr-1.5" /> Transfer Under Higher Role
-                                            </Button>
+                                            {canPromoteOrTransfer ? (
+                                                <>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        className="border-amber-500/40 text-amber-300"
+                                                        onClick={() => openMemberPromoteTransfer(downlineData.member, 'role')}
+                                                    >
+                                                        <ArrowUpDown className="w-3.5 h-3.5 mr-1.5" /> Promote / Downgrade
+                                                    </Button>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        className="border-emerald-500/40 text-emerald-300"
+                                                        onClick={() => openMemberPromoteTransfer(downlineData.member, 'transfer')}
+                                                    >
+                                                        <ArrowRightLeft className="w-3.5 h-3.5 mr-1.5" /> Transfer Under Higher Role
+                                                    </Button>
+                                                </>
+                                            ) : null}
                                             <Button
                                                 size="sm"
                                                 variant="outline"
