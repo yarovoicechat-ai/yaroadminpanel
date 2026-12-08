@@ -801,7 +801,7 @@ export default function Sidebar() {
                             <div className="flex items-center gap-1.5 mt-0.5">
                                 <span className="h-1.5 w-1.5 rounded-full bg-pink-400 animate-ping" />
                                 <p className="text-[10px] font-black tracking-[0.16em] uppercase text-pink-400">
-                                    Super Admin Suite
+                                    {currentRole.label} Suite
                                 </p>
                             </div>
                         </div>
