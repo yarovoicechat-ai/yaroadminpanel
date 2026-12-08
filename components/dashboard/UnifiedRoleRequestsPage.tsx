@@ -6,7 +6,7 @@ import {
     Search, RefreshCw, FileSpreadsheet, Filter,
     CheckCircle2, XCircle, Eye, EyeOff, ChevronDown, ChevronUp,
     Copy, ZoomIn, ZoomOut, RotateCw, Download, X,
-    ArrowUpDown, ChevronLeft, ChevronRight, Play, Pause,
+    ArrowUpDown, ArrowRightLeft, ChevronLeft, ChevronRight, Play, Pause,
     Mic, FileText, Video, Plus, Shield, Key
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -15,6 +15,7 @@ import { fetchRequestRecords, extractRequestRecords } from '@/lib/requestRecords
 import { useAuth } from '@/contexts/AuthContext';
 import { ApprovalSuccessDialog, ApprovalCredentials } from '@/components/requests/ApprovalSuccessDialog';
 import { DeleteRequestButton } from '@/components/requests/DeleteRequestButton';
+import { PromoteTransferModal, PromoteTransferTarget } from '@/components/dashboard/PromoteTransferModal';
 import { canViewRequestSecrets, redactApprovalCredentials, ManagedRequestRole } from '@/lib/requestVisibility';
 
 export interface UnifiedRequestRow {
@@ -167,6 +168,26 @@ export default function UnifiedRoleRequestsPage({
         credentials: ApprovalCredentials | null;
         applicantName: string;
     }>({ credentials: null, applicantName: '' });
+    const [promoteTransferState, setPromoteTransferState] = useState<{
+        open: boolean;
+        mode: 'role' | 'transfer';
+        target: PromoteTransferTarget | null;
+    }>({ open: false, mode: 'role', target: null });
+
+    const openPromoteTransfer = (req: UnifiedRequestRow, mode: 'role' | 'transfer') => {
+        setPromoteTransferState({
+            open: true,
+            mode,
+            target: {
+                kind: 'request',
+                id: req.id,
+                name: req.name,
+                currentRole: String(req.rawItem?.role || req.rawItem?.data?.role || roleKey || req.rawItem?.requestType || 'host'),
+                userId: req.meethiChatId !== '—' ? req.meethiChatId : undefined,
+                currentParentLabel: req.invitedBy,
+            },
+        });
+    };
 
     const fetchRequests = useCallback(async (silent = false) => {
         if (silent) setIsRefreshing(true);
@@ -806,6 +827,22 @@ export default function UnifiedRoleRequestsPage({
                                                         </button>
                                                     </>
                                                 ) : null}
+                                                <button
+                                                    type="button"
+                                                    onClick={() => openPromoteTransfer(req, 'role')}
+                                                    className="p-1.5 rounded-lg bg-amber-600/80 hover:bg-amber-500 text-white transition-colors"
+                                                    title="Promote / Downgrade Role"
+                                                >
+                                                    <ArrowUpDown className="w-3.5 h-3.5" />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => openPromoteTransfer(req, 'transfer')}
+                                                    className="p-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition-colors"
+                                                    title="Transfer Under Higher Role"
+                                                >
+                                                    <ArrowRightLeft className="w-3.5 h-3.5" />
+                                                </button>
                                                 <DeleteRequestButton
                                                     requestId={req.id}
                                                     applicantName={req.name}
@@ -955,26 +992,44 @@ export default function UnifiedRoleRequestsPage({
                             </div>
                         </div>
 
-                        {selectedReq.status === 'pending' ? (
-                            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
-                                <button
-                                    type="button"
-                                    disabled={actionLoadingId === selectedReq.id}
-                                    onClick={() => handleApproveOrReject(selectedReq, false)}
-                                    className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold"
-                                >
-                                    Reject Application
-                                </button>
-                                <button
-                                    type="button"
-                                    disabled={actionLoadingId === selectedReq.id}
-                                    onClick={() => handleApproveOrReject(selectedReq, true)}
-                                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"
-                                >
-                                    Approve &amp; Activate
-                                </button>
-                            </div>
-                        ) : null}
+                        <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-800">
+                            <button
+                                type="button"
+                                onClick={() => openPromoteTransfer(selectedReq, 'role')}
+                                className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold inline-flex items-center gap-1.5"
+                            >
+                                <ArrowUpDown className="w-3.5 h-3.5" />
+                                Promote / Downgrade
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => openPromoteTransfer(selectedReq, 'transfer')}
+                                className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold inline-flex items-center gap-1.5"
+                            >
+                                <ArrowRightLeft className="w-3.5 h-3.5" />
+                                Transfer Under Higher Role
+                            </button>
+                            {selectedReq.status === 'pending' ? (
+                                <>
+                                    <button
+                                        type="button"
+                                        disabled={actionLoadingId === selectedReq.id}
+                                        onClick={() => handleApproveOrReject(selectedReq, false)}
+                                        className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold"
+                                    >
+                                        Reject Application
+                                    </button>
+                                    <button
+                                        type="button"
+                                        disabled={actionLoadingId === selectedReq.id}
+                                        onClick={() => handleApproveOrReject(selectedReq, true)}
+                                        className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"
+                                    >
+                                        Approve &amp; Activate
+                                    </button>
+                                </>
+                            ) : null}
+                        </div>
                     </div>
                 </div>
             ) : null}
@@ -1007,6 +1062,17 @@ export default function UnifiedRoleRequestsPage({
                 credentials={approvalDialog.credentials}
                 roleName={roleTitle}
                 applicantName={approvalDialog.applicantName}
+            />
+
+            <PromoteTransferModal
+                isOpen={promoteTransferState.open}
+                initialMode={promoteTransferState.mode}
+                target={promoteTransferState.target}
+                onClose={() => setPromoteTransferState({ open: false, mode: 'role', target: null })}
+                onCompleted={() => {
+                    fetchRequests(true);
+                    setSelectedReq(null);
+                }}
             />
         </div>
     );

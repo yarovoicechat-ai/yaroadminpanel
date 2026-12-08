@@ -40,6 +40,8 @@ import { apiClient } from '@/lib/apiClient';
 import { API_ENDPOINTS } from '@/lib/apiEndpoints';
 import type { User } from '@/types/models';
 import { usePageRegistry } from '@/hooks/usePageRegistry';
+import { PromoteTransferModal, PromoteTransferTarget } from '@/components/dashboard/PromoteTransferModal';
+import { ArrowRightLeft, ArrowUpDown } from 'lucide-react';
 
 export default function UsersPage() {
     usePageRegistry({
@@ -175,6 +177,11 @@ export default function UsersPage() {
     const [isEditOpen, setIsEditOpen] = useState(false);
     const [customIdInput, setCustomIdInput] = useState('');
     const [isCurrentAdminOwner, setIsCurrentAdminOwner] = useState(false);
+    const [userPromoteTransfer, setUserPromoteTransfer] = useState<{
+        open: boolean;
+        mode: 'role' | 'transfer';
+        target: PromoteTransferTarget | null;
+    }>({ open: false, mode: 'role', target: null });
 
     useEffect(() => {
         try {
@@ -1067,6 +1074,44 @@ export default function UsersPage() {
                                                     >
                                                         <Key className="h-4 w-4" />
                                                     </Link>
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className="h-8 w-8 text-amber-400 hover:text-amber-300 hover:bg-amber-500/10"
+                                                        onClick={() => setUserPromoteTransfer({
+                                                            open: true,
+                                                            mode: 'role',
+                                                            target: {
+                                                                kind: 'member',
+                                                                id: String(user._id),
+                                                                name: user.name,
+                                                                currentRole: String(user.role || 'user'),
+                                                                userId: user.userId,
+                                                            },
+                                                        })}
+                                                        title="Promote / Downgrade Role"
+                                                    >
+                                                        <ArrowUpDown className="h-4 w-4" />
+                                                    </Button>
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className="h-8 w-8 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10"
+                                                        onClick={() => setUserPromoteTransfer({
+                                                            open: true,
+                                                            mode: 'transfer',
+                                                            target: {
+                                                                kind: 'member',
+                                                                id: String(user._id),
+                                                                name: user.name,
+                                                                currentRole: String(user.role || 'user'),
+                                                                userId: user.userId,
+                                                            },
+                                                        })}
+                                                        title="Transfer Under Higher Role"
+                                                    >
+                                                        <ArrowRightLeft className="h-4 w-4" />
+                                                    </Button>
                                                     {showBtn('Delete') && (
                                                         <Button
                                                             variant="ghost"
@@ -1548,6 +1593,14 @@ export default function UsersPage() {
                     )}
                 </DialogContent>
             </Dialog>
+
+            <PromoteTransferModal
+                isOpen={userPromoteTransfer.open}
+                initialMode={userPromoteTransfer.mode}
+                target={userPromoteTransfer.target}
+                onClose={() => setUserPromoteTransfer({ open: false, mode: 'role', target: null })}
+                onCompleted={() => fetchUsers(pagination.currentPage)}
+            />
 
         </div>
     );

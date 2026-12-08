@@ -16,6 +16,7 @@ import { fetchRequestRecords, extractRequestRecords } from '@/lib/requestRecords
 import { useAuth } from '@/contexts/AuthContext';
 import { ApprovalSuccessDialog, ApprovalCredentials } from '@/components/requests/ApprovalSuccessDialog';
 import { DeleteRequestButton } from '@/components/requests/DeleteRequestButton';
+import { PromoteTransferModal, PromoteTransferTarget } from '@/components/dashboard/PromoteTransferModal';
 import { canViewRequestSecrets, redactApprovalCredentials } from '@/lib/requestVisibility';
 
 // Types Definition
@@ -223,6 +224,11 @@ export default function HostRequestsPage() {
         credentials: null,
         applicantName: ''
     });
+    const [hostPromoteTransfer, setHostPromoteTransfer] = useState<{
+        open: boolean;
+        mode: 'role' | 'transfer';
+        target: PromoteTransferTarget | null;
+    }>({ open: false, mode: 'role', target: null });
 
     // Fetch data from backend - no mock fallback
     const fetchRequests = useCallback(async () => {
@@ -1280,17 +1286,45 @@ export default function HostRequestsPage() {
                                                     <span>Reject</span>
                                                 </button>
 
-                                                {/* Transfer Button - Restricted to Owner & Operator */}
-                                                {canTransfer && (
-                                                    <button
-                                                        onClick={() => handleOpenTransfer(req)}
-                                                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-[11px] transition-all shadow-xs"
-                                                        title="Transfer Request to Another Agency / Handler"
-                                                    >
-                                                        <ArrowLeftRight className="w-3.5 h-3.5" />
-                                                        <span>Transfer</span>
-                                                    </button>
-                                                )}
+                                                {/* Promote / Downgrade & Transfer */}
+                                                <button
+                                                    onClick={() => setHostPromoteTransfer({
+                                                        open: true,
+                                                        mode: 'role',
+                                                        target: {
+                                                            kind: 'request',
+                                                            id: req.id,
+                                                            name: req.name,
+                                                            currentRole: 'host',
+                                                            userId: req.meethiChatId,
+                                                            currentParentLabel: req.invitedBy,
+                                                        },
+                                                    })}
+                                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-[11px] transition-all shadow-xs"
+                                                    title="Promote / Downgrade Host"
+                                                >
+                                                    <ArrowUpDown className="w-3.5 h-3.5" />
+                                                    <span>Role</span>
+                                                </button>
+                                                <button
+                                                    onClick={() => setHostPromoteTransfer({
+                                                        open: true,
+                                                        mode: 'transfer',
+                                                        target: {
+                                                            kind: 'request',
+                                                            id: req.id,
+                                                            name: req.name,
+                                                            currentRole: 'host',
+                                                            userId: req.meethiChatId,
+                                                            currentParentLabel: req.invitedBy,
+                                                        },
+                                                    })}
+                                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-[11px] transition-all shadow-xs"
+                                                    title="Transfer Under Higher Role"
+                                                >
+                                                    <ArrowLeftRight className="w-3.5 h-3.5" />
+                                                    <span>Transfer</span>
+                                                </button>
 
                                                 {/* View Details Icon Button */}
                                                 <DeleteRequestButton
@@ -2079,6 +2113,16 @@ export default function HostRequestsPage() {
                 credentials={approvalDialog.credentials}
                 roleName="Host"
                 applicantName={approvalDialog.applicantName}
+            />
+
+            <PromoteTransferModal
+                isOpen={hostPromoteTransfer.open}
+                initialMode={hostPromoteTransfer.mode}
+                target={hostPromoteTransfer.target}
+                onClose={() => setHostPromoteTransfer({ open: false, mode: 'role', target: null })}
+                onCompleted={() => {
+                    fetchRequests();
+                }}
             />
         </div>
     );

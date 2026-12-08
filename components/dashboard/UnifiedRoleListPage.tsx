@@ -13,11 +13,13 @@ import {
 import {
     Shield, Search, RefreshCw, Eye, Trash2, Ban, CheckCircle,
     Key, ChevronLeft, ChevronRight, Users, Mail, Phone, MapPin,
-    X, TrendingUp, Award, Loader2, ArrowRight, Plus, Layers, Copy
+    X, TrendingUp, Award, Loader2, ArrowRight, Plus, Layers, Copy,
+    ArrowUpDown, ArrowRightLeft
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiClient } from '@/lib/apiClient';
 import { useAuth } from '@/contexts/AuthContext';
+import { PromoteTransferModal, PromoteTransferTarget } from '@/components/dashboard/PromoteTransferModal';
 
 export type UnifiedRoleKey =
     | 'super-admin'
@@ -249,6 +251,25 @@ export default function UnifiedRoleListPage({ roleKey }: { roleKey: UnifiedRoleK
     }, [fetchList]);
 
     const currentMemberInDrawer = drillStack.length > 0 ? drillStack[drillStack.length - 1] : null;
+    const [promoteTransferState, setPromoteTransferState] = useState<{
+        open: boolean;
+        mode: 'role' | 'transfer';
+        target: PromoteTransferTarget | null;
+    }>({ open: false, mode: 'role', target: null });
+
+    const openMemberPromoteTransfer = (m: any, mode: 'role' | 'transfer') => {
+        setPromoteTransferState({
+            open: true,
+            mode,
+            target: {
+                kind: 'member',
+                id: String(m._id),
+                name: m.name || 'Member',
+                currentRole: String(m.role || m.roleBucket || roleKey),
+                userId: m.userId,
+            },
+        });
+    };
 
     const fetchDownline = useCallback(async (memberId: string, roleFilterVal = 'all', searchVal = '') => {
         setDownlineLoading(true);
@@ -550,6 +571,12 @@ export default function UnifiedRoleListPage({ roleKey }: { roleKey: UnifiedRoleK
                                                 <Button size="sm" variant="outline" className="h-7 px-2" onClick={() => openMemberDrawer(m, 'overview')} title="View Details">
                                                     <Eye className="w-3.5 h-3.5" />
                                                 </Button>
+                                                <Button size="sm" variant="outline" className="h-7 px-2 border-amber-500/30 text-amber-400 hover:bg-amber-500/15" onClick={() => openMemberPromoteTransfer(m, 'role')} title="Promote / Downgrade Role">
+                                                    <ArrowUpDown className="w-3.5 h-3.5" />
+                                                </Button>
+                                                <Button size="sm" variant="outline" className="h-7 px-2 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/15" onClick={() => openMemberPromoteTransfer(m, 'transfer')} title="Transfer Under Higher Role">
+                                                    <ArrowRightLeft className="w-3.5 h-3.5" />
+                                                </Button>
                                                 <Button size="sm" variant="outline" className="h-7 px-2" disabled={actionLoading} onClick={() => handleToggleBlock(m)} title={m.isBlocked ? 'Activate' : 'Suspend'}>
                                                     {m.isBlocked ? <CheckCircle className="w-3.5 h-3.5 text-emerald-400" /> : <Ban className="w-3.5 h-3.5 text-amber-400" />}
                                                 </Button>
@@ -836,6 +863,22 @@ export default function UnifiedRoleListPage({ roleKey }: { roleKey: UnifiedRoleK
                                             <Button
                                                 size="sm"
                                                 variant="outline"
+                                                className="border-amber-500/40 text-amber-300"
+                                                onClick={() => openMemberPromoteTransfer(downlineData.member, 'role')}
+                                            >
+                                                <ArrowUpDown className="w-3.5 h-3.5 mr-1.5" /> Promote / Downgrade
+                                            </Button>
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                className="border-emerald-500/40 text-emerald-300"
+                                                onClick={() => openMemberPromoteTransfer(downlineData.member, 'transfer')}
+                                            >
+                                                <ArrowRightLeft className="w-3.5 h-3.5 mr-1.5" /> Transfer Under Higher Role
+                                            </Button>
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
                                                 onClick={() => handleToggleBlock(downlineData.member)}
                                                 disabled={actionLoading}
                                             >
@@ -892,6 +935,19 @@ export default function UnifiedRoleListPage({ roleKey }: { roleKey: UnifiedRoleK
                     </div>
                 </div>
             ) : null}
+
+            <PromoteTransferModal
+                isOpen={promoteTransferState.open}
+                initialMode={promoteTransferState.mode}
+                target={promoteTransferState.target}
+                onClose={() => setPromoteTransferState({ open: false, mode: 'role', target: null })}
+                onCompleted={() => {
+                    fetchList();
+                    if (currentMemberInDrawer?.id) {
+                        fetchDownline(currentMemberInDrawer.id, downlineRoleFilter, downlineSearch);
+                    }
+                }}
+            />
         </div>
     );
 }
