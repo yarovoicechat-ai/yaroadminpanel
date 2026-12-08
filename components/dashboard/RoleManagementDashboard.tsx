@@ -28,6 +28,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { apiClient } from '@/lib/apiClient';
 import { API_ENDPOINTS } from '@/lib/apiEndpoints';
 import { LiveChart, DistributionChart, EarningsChart, RevenueChart } from './Charts';
+import { isRouteAllowed, normalizeRbacRole } from '@/config/rbacMatrix';
 
 type DashboardStats = {
   totalUsers?: number;
@@ -89,17 +90,37 @@ const roleConfig = {
   superAdmin: {
     title: 'Super Admin',
     codeLabel: 'Super Admin Code',
-    scope: 'Admins, agencies, hosts and customer support in your branch',
+    scope: 'Admins, BD Leaders, BDs, agencies, hosts and customer support in your branch',
   },
   admin: {
     title: 'Admin',
     codeLabel: 'Admin Code',
-    scope: 'Agencies, hosts and customer support in your team',
+    scope: 'BD Leaders, BDs, agencies, hosts and customer support in your team',
+  },
+  bdLeader: {
+    title: 'BD Leader',
+    codeLabel: 'BD Leader Code',
+    scope: 'BDs, agencies, hosts and customer support in your team',
+  },
+  bd: {
+    title: 'BD',
+    codeLabel: 'BD Code',
+    scope: 'Agencies and hosts registered under your network',
   },
   agency: {
     title: 'Agency',
     codeLabel: 'Agency Code',
     scope: 'Hosts registered under your agency network',
+  },
+  coinSeller: {
+    title: 'Coin Seller',
+    codeLabel: 'Seller Code',
+    scope: 'Authorized diamond recharge & ledger operations',
+  },
+  customerSupport: {
+    title: 'Customer Support',
+    codeLabel: 'Support Code',
+    scope: 'Help desk, user reports & complaint resolution',
   },
   owner: {
     title: 'Platform Owner',
@@ -155,8 +176,10 @@ export function RoleManagementDashboard() {
     void loadDashboard();
   }, [loadDashboard]);
 
-  const rawRole = String(user?.role || 'admin');
-  const normalizedRole = ['superAdmin', 'super-admin', 'superadmin'].includes(rawRole) ? 'superAdmin' : rawRole;
+  const normalizedRole = normalizeRbacRole(user?.role || 'admin');
+  const canOpenTeam = isRouteAllowed(normalizedRole, '/team');
+  const canOpenEmployees = isRouteAllowed(normalizedRole, '/employees');
+  const canOpenReferralLinks = isRouteAllowed(normalizedRole, '/referrals/links');
   const config = roleConfig[normalizedRole as keyof typeof roleConfig] || roleConfig.admin;
   const displayName = profile.name || user?.name || config.title;
   const email = profile.email || user?.email || 'Not provided';
@@ -267,34 +290,31 @@ export function RoleManagementDashboard() {
           </button>
         </div>
 
-        {/* Universal Referral Link & Recruitment Console (Visible in all panels) */}
+        {/* Universal Referral Link & Recruitment Console (scoped strictly below caller's own post) */}
         {(() => {
           const recruitmentRolesMap: Record<string, string[]> = {
-            owner: ['country-manager', 'state-manager', 'super-admin', 'admin', 'bd-leader', 'bd', 'agency', 'host', 'customer-service', 'seller'],
+            owner: ['operator', 'country-manager', 'state-manager', 'super-admin', 'admin', 'bd-leader', 'bd', 'agency', 'host', 'customer-service', 'seller'],
             operator: ['country-manager', 'state-manager', 'super-admin', 'admin', 'bd-leader', 'bd', 'agency', 'host', 'customer-service', 'seller'],
-            countrymanager: ['state-manager', 'super-admin', 'admin', 'bd-leader', 'bd', 'agency', 'host', 'customer-service'],
-            'country-manager': ['state-manager', 'super-admin', 'admin', 'bd-leader', 'bd', 'agency', 'host', 'customer-service'],
             countryManager: ['state-manager', 'super-admin', 'admin', 'bd-leader', 'bd', 'agency', 'host', 'customer-service'],
-            statemanager: ['super-admin', 'admin', 'bd-leader', 'bd', 'agency', 'host', 'customer-service'],
-            'state-manager': ['super-admin', 'admin', 'bd-leader', 'bd', 'agency', 'host', 'customer-service'],
             stateManager: ['super-admin', 'admin', 'bd-leader', 'bd', 'agency', 'host', 'customer-service'],
-            superadmin: ['admin', 'bd-leader', 'bd', 'agency', 'host', 'customer-service'],
-            'super-admin': ['admin', 'bd-leader', 'bd', 'agency', 'host', 'customer-service'],
             superAdmin: ['admin', 'bd-leader', 'bd', 'agency', 'host', 'customer-service'],
             admin: ['bd-leader', 'bd', 'agency', 'host', 'customer-service'],
-            bdleader: ['bd', 'agency', 'host'],
-            'bd-leader': ['bd', 'agency', 'host'],
-            bdLeader: ['bd', 'agency', 'host'],
+            bdLeader: ['bd', 'agency', 'host', 'customer-service'],
             bd: ['agency', 'host'],
             agency: ['host'],
           };
-          const allowedRecruitRoles = recruitmentRolesMap[normalizedRole] || recruitmentRolesMap[user?.role || ''] || [];
-          const primaryRole = allowedRecruitRoles[0] || (normalizedRole === 'agency' ? 'host' : 'agency');
+          const allowedRecruitRoles = recruitmentRolesMap[normalizedRole] || [];
+          if (allowedRecruitRoles.length === 0 && !canOpenReferralLinks) {
+            return null;
+          }
+          const primaryRole = allowedRecruitRoles[0] || '';
           const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'https://admin.yaroapp.in';
-          const primaryInviteUrl = `${baseUrl}/apply/${primaryRole}?referrer=${encodeURIComponent(code)}&role=${primaryRole}`;
+          const primaryInviteUrl = primaryRole
+            ? `${baseUrl}/apply/${primaryRole}?referrer=${encodeURIComponent(code)}&role=${primaryRole}`
+            : '';
 
           const handleCopyLink = () => {
-            if (!code || code === 'Not assigned') {
+            if (!code || code === 'Not assigned' || !primaryInviteUrl) {
               toast.error('No referral code assigned to this account.');
               return;
             }
@@ -328,14 +348,16 @@ export function RoleManagementDashboard() {
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleCopyLink}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md shadow-indigo-600/30 transition-all cursor-pointer"
-                  >
-                    {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
-                    <span>{copiedLink ? 'Copied Link!' : 'Copy Referral Link'}</span>
-                  </button>
+                  {primaryInviteUrl ? (
+                    <button
+                      type="button"
+                      onClick={handleCopyLink}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md shadow-indigo-600/30 transition-all cursor-pointer"
+                    >
+                      {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
+                      <span>{copiedLink ? 'Copied Link!' : 'Copy Referral Link'}</span>
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     onClick={handleCopyCode}
@@ -344,13 +366,15 @@ export function RoleManagementDashboard() {
                     {copiedCode ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
                     <span>{copiedCode ? 'Copied Code!' : 'Copy Code'}</span>
                   </button>
-                  <a
-                    href="/referrals/links"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-600/30 hover:bg-purple-600/50 text-purple-200 border border-purple-500/30 text-xs font-bold transition-all"
-                  >
-                    <Link2 className="h-3.5 w-3.5" />
-                    <span>All Referral Links</span>
-                  </a>
+                  {canOpenReferralLinks ? (
+                    <a
+                      href="/referrals/links"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-600/30 hover:bg-purple-600/50 text-purple-200 border border-purple-500/30 text-xs font-bold transition-all"
+                    >
+                      <Link2 className="h-3.5 w-3.5" />
+                      <span>All Referral Links</span>
+                    </a>
+                  ) : null}
                 </div>
               </div>
 
@@ -366,8 +390,8 @@ export function RoleManagementDashboard() {
                       +{role.replaceAll('-', ' ')}
                     </a>
                   ))}
-                  <a href="/team" className="px-2 py-1 text-xs text-indigo-300 hover:text-white underline">Team</a>
-                  <a href="/employees" className="px-2 py-1 text-xs text-indigo-300 hover:text-white underline">Staff</a>
+                  {canOpenTeam ? <a href="/team" className="px-2 py-1 text-xs text-indigo-300 hover:text-white underline">Team</a> : null}
+                  {canOpenEmployees ? <a href="/employees" className="px-2 py-1 text-xs text-indigo-300 hover:text-white underline">Staff</a> : null}
                 </div>
               )}
             </div>
@@ -400,30 +424,32 @@ export function RoleManagementDashboard() {
       </div>
 
       {/* Team & Hosting Targets Console Quick Access */}
-      <section className="relative overflow-hidden rounded-3xl border border-indigo-500/30 bg-gradient-to-r from-indigo-950/60 via-slate-900/80 to-purple-950/60 p-6 backdrop-blur-xl shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-indigo-600 to-purple-600 shadow-lg shadow-indigo-500/30">
-            <Users className="h-6 w-6 text-white" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold text-indigo-400 uppercase tracking-wider">Enterprise Management</span>
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+      {canOpenTeam ? (
+        <section className="relative overflow-hidden rounded-3xl border border-indigo-500/30 bg-gradient-to-r from-indigo-950/60 via-slate-900/80 to-purple-950/60 p-6 backdrop-blur-xl shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-indigo-600 to-purple-600 shadow-lg shadow-indigo-500/30">
+              <Users className="h-6 w-6 text-white" />
             </div>
-            <h3 className="text-base font-black text-white">Team & Hosting Targets Console</h3>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Track separate voice, video & room hosting targets in Beans, view hierarchy lists, and send recruitment invitations.
-            </p>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-bold text-indigo-400 uppercase tracking-wider">Enterprise Management</span>
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+              </div>
+              <h3 className="text-base font-black text-white">Team & Hosting Targets Console</h3>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Track separate voice, video & room hosting targets in Beans, view hierarchy lists, and send recruitment invitations.
+              </p>
+            </div>
           </div>
-        </div>
-        <a
-          href="/team"
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold text-xs shadow-lg shadow-indigo-600/30 transition-all shrink-0"
-        >
-          <span>Open Team Console</span>
-          <ArrowUpRight className="h-4 w-4" />
-        </a>
-      </section>
+          <a
+            href="/team"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold text-xs shadow-lg shadow-indigo-600/30 transition-all shrink-0"
+          >
+            <span>Open Team Console</span>
+            <ArrowUpRight className="h-4 w-4" />
+          </a>
+        </section>
+      ) : null}
 
       {/* Metric Cards Grid */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">

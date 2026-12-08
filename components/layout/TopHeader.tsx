@@ -8,6 +8,7 @@ import { Search, MessageSquare, Share2, CheckSquare, User, LogOut, Settings, Spa
 import Link from 'next/link';
 import Image from 'next/image';
 import { CommandPalette } from '@/components/enterprise/CommandPalette';
+import { isRouteAllowed, normalizeRbacRole } from '@/config/rbacMatrix';
 
 export default function TopHeader() {
   const { user, logout } = useAuth();
@@ -27,9 +28,20 @@ export default function TopHeader() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
+  const userRole = normalizeRbacRole(user?.role || 'user');
+  const canSearchUsers = isRouteAllowed(userRole, '/users');
+  const canOpenSystemMessages = isRouteAllowed(userRole, '/messages/system');
+  const canOpenTasks = isRouteAllowed(userRole, '/tasks');
+  const canOpenSettings = isRouteAllowed(userRole, '/settings');
+
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!searchQuery.trim()) return;
+    if (!canSearchUsers) {
+      toast.info(`Quick search is scoped to your team dashboard`);
+      router.push(isRouteAllowed(userRole, '/team') ? '/team' : '/dashboard');
+      return;
+    }
     toast.info(`Searching for "${searchQuery}"...`);
     router.push(`/users?search=${encodeURIComponent(searchQuery)}`);
   };
@@ -42,7 +54,6 @@ export default function TopHeader() {
   };
 
   const userName = user?.name || 'Administrator';
-  const userRole = user?.role || 'owner';
   const userAvatar = (user as any)?.profilePhoto || (user as any)?.avatar;
 
   return (
@@ -83,17 +94,19 @@ export default function TopHeader() {
 
         {/* Right Section: Actions & User Avatar */}
         <div className="flex items-center gap-2 sm:gap-3">
-          {/* Chat Notification Icon */}
-          <Link
-            href="/messages/system"
-            className="relative p-2.5 rounded-xl border border-white/10 bg-white/[0.03] text-slate-400 hover:text-emerald-400 hover:border-emerald-500/30 hover:bg-emerald-500/10 transition-all duration-200"
-            title="System Messages & Broadcasts"
-          >
-            <MessageSquare className="w-4 h-4" />
-            <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 px-1 text-[9px] font-black text-slate-950 shadow-md">
-              2
-            </span>
-          </Link>
+          {/* Chat Notification Icon (only when role has /messages/system access) */}
+          {canOpenSystemMessages && (
+            <Link
+              href="/messages/system"
+              className="relative p-2.5 rounded-xl border border-white/10 bg-white/[0.03] text-slate-400 hover:text-emerald-400 hover:border-emerald-500/30 hover:bg-emerald-500/10 transition-all duration-200"
+              title="System Messages & Broadcasts"
+            >
+              <MessageSquare className="w-4 h-4" />
+              <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 px-1 text-[9px] font-black text-slate-950 shadow-md">
+                2
+              </span>
+            </Link>
+          )}
 
           {/* Share Button */}
           <button
@@ -104,14 +117,16 @@ export default function TopHeader() {
             <Share2 className="w-4 h-4" />
           </button>
 
-          {/* Tasks Button */}
-          <Link
-            href="/tasks"
-            className="p-2.5 rounded-xl border border-white/10 bg-white/[0.03] text-slate-400 hover:text-white hover:border-white/20 hover:bg-white/[0.07] transition-all duration-200"
-            title="Task Management"
-          >
-            <CheckSquare className="w-4 h-4" />
-          </Link>
+          {/* Tasks Button (only when role has /tasks access) */}
+          {canOpenTasks && (
+            <Link
+              href="/tasks"
+              className="p-2.5 rounded-xl border border-white/10 bg-white/[0.03] text-slate-400 hover:text-white hover:border-white/20 hover:bg-white/[0.07] transition-all duration-200"
+              title="Task Management"
+            >
+              <CheckSquare className="w-4 h-4" />
+            </Link>
+          )}
 
           {/* Divider */}
           <div className="h-6 w-[1px] bg-white/10 mx-1 hidden sm:block" />
@@ -157,14 +172,16 @@ export default function TopHeader() {
                   <span>My Profile</span>
                 </Link>
 
-                <Link
-                  href="/settings"
-                  onClick={() => setIsProfileOpen(false)}
-                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:bg-white/[0.06] hover:text-white transition-colors"
-                >
-                  <Settings className="w-4 h-4 text-cyan-400" />
-                  <span>Settings</span>
-                </Link>
+                {canOpenSettings && (
+                  <Link
+                    href="/settings"
+                    onClick={() => setIsProfileOpen(false)}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:bg-white/[0.06] hover:text-white transition-colors"
+                  >
+                    <Settings className="w-4 h-4 text-cyan-400" />
+                    <span>Settings</span>
+                  </Link>
+                )}
 
                 <div className="pt-1 mt-1 border-t border-white/10">
                   <button

@@ -112,18 +112,37 @@ export function MeethiChatStyleDashboard() {
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  const url = `https://admin.yaroapp.in/apply/country-manager?referrer=${encodeURIComponent(userCode)}&role=country-manager`;
-                  navigator.clipboard.writeText(url);
-                  toast.success('Referral link copied to clipboard!');
-                }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md shadow-indigo-600/30 transition-all cursor-pointer"
-              >
-                <Copy className="w-3.5 h-3.5" />
-                <span>Copy Referral Link</span>
-              </button>
+              {(() => {
+                const roleSlugMap: Record<string, string> = {
+                  owner: 'country-manager',
+                  operator: 'country-manager',
+                  countrymanager: 'state-manager',
+                  statemanager: 'super-admin',
+                  superadmin: 'admin',
+                  admin: 'bd-leader',
+                  bdleader: 'bd',
+                  bd: 'agency',
+                  agency: 'host',
+                };
+                const compactRole = String(user?.role || '').toLowerCase().replace(/[^a-z]/g, '');
+                const primaryApplyRole = roleSlugMap[compactRole];
+                if (!primaryApplyRole) return null;
+                return (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const origin = typeof window !== 'undefined' ? window.location.origin : 'https://admin.yaroapp.in';
+                      const url = `${origin}/apply/${primaryApplyRole}?referrer=${encodeURIComponent(userCode)}&role=${primaryApplyRole}`;
+                      navigator.clipboard.writeText(url);
+                      toast.success('Referral link copied to clipboard!');
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md shadow-indigo-600/30 transition-all cursor-pointer"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Copy Referral Link</span>
+                  </button>
+                );
+              })()}
               <button
                 type="button"
                 onClick={() => {

@@ -18,7 +18,7 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 import { useAuth } from '@/contexts/AuthContext';
 import { useModerationSocket } from '@/components/providers/ModerationSocketProvider';
 import { apiClient } from '@/lib/apiClient';
-import { isRouteAllowed } from '@/config/rbacMatrix';
+import { isRouteAllowed, normalizeRbacRole } from '@/config/rbacMatrix';
 
 interface SubmenuItem {
     name: string;
@@ -583,7 +583,7 @@ export default function Sidebar() {
             try {
                 if (!user) return;
                 const normalizedUserRole = (user.role || '').toLowerCase().replace(/[-_\s]/g, '');
-                if (['owner', 'countrymanager', 'statemanager', 'superadmin', 'admin', 'agency', 'operator', 'coinseller', 'customersupport'].includes(normalizedUserRole) || ['owner', 'countryManager', 'country-manager', 'stateManager', 'state-manager', 'superAdmin', 'super-admin', 'admin', 'agency', 'operator', 'coinSeller', 'customerSupport'].includes(user.role)) {
+                if (['owner', 'countrymanager', 'statemanager', 'superadmin', 'admin', 'bdleader', 'bd', 'agency', 'operator', 'coinseller', 'customersupport'].includes(normalizedUserRole)) {
                     setAllowedMenus(['*']);
                     setAllowedPages(['*']);
                     setPermissionsLoaded(true);
@@ -642,16 +642,16 @@ export default function Sidebar() {
     const activeSections = (mounted && isManagementPanel) ? managementSidebarSections : adminSidebarSections;
 
     const filteredSections = activeSections.map(section => {
-        if (!hasDynamicMenu(section.category) && !section.items.some(item => item.href === '/team' && isRouteAllowed(user?.role || 'user', '/team'))) return null;
-        // Admin allowed staff referral links
-
-        if (user?.role === 'admin' && section.title.toUpperCase() === 'USER REFER & EARN') return null;
-
-        const roleStr = user?.role ? String(user.role).toLowerCase().replace(/[-_]/g, '') : '';
-        const isStoreOpsRestricted = ['admin', 'superadmin', 'customersupport', 'cs', 'bd', 'bdleader', 'agency', 'coinseller', 'seller'].includes(roleStr);
+        const canonicalRole = normalizeRbacRole(user?.role || 'user');
+        const roleStr = canonicalRole.toLowerCase();
+        const isStoreOpsRestricted = ['countrymanager', 'statemanager', 'admin', 'superadmin', 'customersupport', 'cs', 'bd', 'bdleader', 'agency', 'coinseller', 'seller'].includes(roleStr);
         const isStoreEconomyHidden = isStoreOpsRestricted || roleStr === 'operator';
 
-        // Hide Store & Economy completely for restricted roles and operator
+        if (!hasDynamicMenu(section.category) && !section.items.some(item => item.href === '/team' && isRouteAllowed(canonicalRole, '/team'))) return null;
+
+        if (roleStr !== 'owner' && section.title.toUpperCase() === 'USER REFER & EARN') return null;
+
+        // Hide Store & Economy completely for non-owner roles
         if (isStoreEconomyHidden && (
             section.title.toUpperCase().includes('STORE') ||
             section.title.toUpperCase().includes('ECONOMY')
@@ -659,8 +659,8 @@ export default function Sidebar() {
             return null;
         }
 
-        const isRestrictedRole = roleStr === 'admin' || roleStr === 'superadmin' || roleStr === 'agency';
-        if (isRestrictedRole && (section.title.toUpperCase().includes('FINANCE') || section.title.toUpperCase().includes('RECHARGE'))) {
+        const isFinanceRestricted = !['owner', 'operator', 'coinseller'].includes(roleStr);
+        if (isFinanceRestricted && (section.title.toUpperCase().includes('FINANCE') || section.title.toUpperCase().includes('RECHARGE'))) {
             return null;
         }
 
@@ -668,7 +668,7 @@ export default function Sidebar() {
             if (item.ownerOnly && roleStr !== 'owner') {
                 return null;
             }
-            if (item.allowedRoles && !item.allowedRoles.includes(roleStr)) {
+            if (item.allowedRoles && !item.allowedRoles.map((r) => normalizeRbacRole(r).toLowerCase()).includes(roleStr)) {
                 return null;
             }
             if (isStoreOpsRestricted) {
@@ -718,7 +718,7 @@ export default function Sidebar() {
                             return false;
                         }
                     }
-                    return isRouteAllowed(user?.role || 'user', sub.href) && hasDynamicRoute(sub.href);
+                    return isRouteAllowed(canonicalRole, sub.href) && hasDynamicRoute(sub.href);
                 });
                 if (validSubmenu.length === 0) return null;
                 return {
@@ -726,7 +726,7 @@ export default function Sidebar() {
                     submenu: validSubmenu
                 };
             }
-            if (item.href && isRouteAllowed(user?.role || 'user', item.href) && hasDynamicRoute(item.href)) {
+            if (item.href && isRouteAllowed(canonicalRole, item.href) && hasDynamicRoute(item.href)) {
                 return item;
             }
             return null;
@@ -741,7 +741,8 @@ export default function Sidebar() {
     }).filter(Boolean) as SidebarSection[];
 
     const displayedSections = filteredSections;
-    const currentRole = user?.role ? (roleConfig[user.role] || defaultRoleConfig) : defaultRoleConfig;
+    const canonicalHeaderRole = normalizeRbacRole(user?.role || 'user');
+    const currentRole = user?.role ? (roleConfig[canonicalHeaderRole] || roleConfig[user.role] || defaultRoleConfig) : defaultRoleConfig;
     const RoleIcon = currentRole.icon;
 
     return (

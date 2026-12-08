@@ -21,6 +21,7 @@ import { apiClient } from '@/lib/apiClient';
 import { useAuth } from '@/contexts/AuthContext';
 import { PromoteTransferModal, PromoteTransferTarget } from '@/components/dashboard/PromoteTransferModal';
 import { documentFileType } from '@/lib/documentFiles';
+import { isRouteAllowed, normalizeRbacRole } from '@/config/rbacMatrix';
 
 export type UnifiedRoleKey =
     | 'super-admin'
@@ -199,7 +200,10 @@ const ALL_DRILL_TABS = [
 export default function UnifiedRoleListPage({ roleKey }: { roleKey: UnifiedRoleKey }) {
     const config = ROLE_CONFIGS[roleKey];
     const { user: currentUser } = useAuth();
-    const isOwner = String(currentUser?.role || '').toLowerCase() === 'owner';
+    const canonicalUserRole = normalizeRbacRole(currentUser?.role || 'user');
+    const isOwner = canonicalUserRole === 'owner';
+    const canCreateRole = Boolean(config.createHref && isRouteAllowed(canonicalUserRole, config.createHref));
+    const canPromoteOrTransfer = ['owner', 'operator', 'countryManager', 'stateManager', 'superAdmin', 'admin', 'bdLeader'].includes(canonicalUserRole);
 
     const [members, setMembers] = useState<any[]>([]);
     const [stats, setStats] = useState({ total: 0, active: 0, suspended: 0, online: 0, totalBeans: 0, totalDiamonds: 0 });
@@ -385,7 +389,7 @@ export default function UnifiedRoleListPage({ roleKey }: { roleKey: UnifiedRoleK
                     <p className="text-muted-foreground text-sm mt-1">{config.subtitle}</p>
                 </div>
                 <div className="flex items-center gap-2">
-                    {config.createHref ? (
+                    {config.createHref && canCreateRole ? (
                         <Link href={config.createHref}>
                             <Button size="sm" className="gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white">
                                 <Plus className="h-4 w-4" />
@@ -572,12 +576,16 @@ export default function UnifiedRoleListPage({ roleKey }: { roleKey: UnifiedRoleK
                                                 <Button size="sm" variant="outline" className="h-7 px-2" onClick={() => openMemberDrawer(m, 'overview')} title="View Details">
                                                     <Eye className="w-3.5 h-3.5" />
                                                 </Button>
-                                                <Button size="sm" variant="outline" className="h-7 px-2 border-amber-500/30 text-amber-400 hover:bg-amber-500/15" onClick={() => openMemberPromoteTransfer(m, 'role')} title="Promote / Downgrade Role">
-                                                    <ArrowUpDown className="w-3.5 h-3.5" />
-                                                </Button>
-                                                <Button size="sm" variant="outline" className="h-7 px-2 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/15" onClick={() => openMemberPromoteTransfer(m, 'transfer')} title="Transfer Under Higher Role">
-                                                    <ArrowRightLeft className="w-3.5 h-3.5" />
-                                                </Button>
+                                                {canPromoteOrTransfer ? (
+                                                    <>
+                                                        <Button size="sm" variant="outline" className="h-7 px-2 border-amber-500/30 text-amber-400 hover:bg-amber-500/15" onClick={() => openMemberPromoteTransfer(m, 'role')} title="Promote / Downgrade Role">
+                                                            <ArrowUpDown className="w-3.5 h-3.5" />
+                                                        </Button>
+                                                        <Button size="sm" variant="outline" className="h-7 px-2 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/15" onClick={() => openMemberPromoteTransfer(m, 'transfer')} title="Transfer Under Higher Role">
+                                                            <ArrowRightLeft className="w-3.5 h-3.5" />
+                                                        </Button>
+                                                    </>
+                                                ) : null}
                                                 <Button size="sm" variant="outline" className="h-7 px-2" disabled={actionLoading} onClick={() => handleToggleBlock(m)} title={m.isBlocked ? 'Activate' : 'Suspend'}>
                                                     {m.isBlocked ? <CheckCircle className="w-3.5 h-3.5 text-emerald-400" /> : <Ban className="w-3.5 h-3.5 text-amber-400" />}
                                                 </Button>

@@ -1,5 +1,11 @@
 
 export const STORE_AND_OPS_RESTRICTED_ROLES = [
+  'countrymanager',
+  'countryManager',
+  'country-manager',
+  'statemanager',
+  'stateManager',
+  'state-manager',
   'admin',
   'superadmin',
   'superAdmin',
@@ -19,6 +25,9 @@ export const STORE_AND_OPS_RESTRICTED_ROLES = [
 
 export const STORE_AND_OPS_RESTRICTED_ROUTES = [
   '/rooms',
+  '/room-pk',
+  '/video-access',
+  '/live',
   '/store',
   '/store/distribute',
   '/gifts',
@@ -26,14 +35,35 @@ export const STORE_AND_OPS_RESTRICTED_ROUTES = [
   '/plans/beans',
   '/plans/svip',
   '/king-of-kings',
+  '/vip',
   '/vip-svip',
   '/identity-vip-studio',
-  '/referrals',
+  '/referrals/user',
   '/users',
   '/bd-agency-access',
-  '/messages/system',
-  '/messages/activity',
+  '/messages',
   '/verification',
+  '/app-releases',
+  '/screen-security',
+  '/settings',
+  '/security',
+  '/organization',
+  '/ai',
+  '/analytics',
+  '/health',
+  '/owner',
+  '/finance',
+  '/compliance',
+  '/logs',
+  '/api-center',
+  '/deletions',
+  '/moderation',
+  '/events',
+  '/cms',
+  '/avatars',
+  '/banners',
+  '/ads',
+  '/tasks',
 ];
 export interface RoleDefinition {
   name: string;
@@ -64,6 +94,18 @@ const SUPER_ADMIN_DENIED_ROUTES = [
   '/recharges/seller',
   '/recharges/history',
   '/finance',
+  '/app-releases',
+  '/screen-security',
+  '/tasks',
+  '/settings',
+  '/logs',
+  '/owner',
+  '/room-pk',
+  '/video-access',
+  '/live',
+  '/events',
+  '/messages',
+  '/moderation',
 ];
 
 const ADMIN_DENIED_ROUTES = [
@@ -91,6 +133,18 @@ const ADMIN_DENIED_ROUTES = [
   '/recharges/seller',
   '/recharges/history',
   '/finance',
+  '/app-releases',
+  '/screen-security',
+  '/tasks',
+  '/settings',
+  '/logs',
+  '/owner',
+  '/room-pk',
+  '/video-access',
+  '/live',
+  '/events',
+  '/messages',
+  '/moderation',
 ];
 
 const OPERATOR_DENIED_ROUTES = [
@@ -158,12 +212,7 @@ const countryManagerPermissions: RoleDefinition = {
     '/recruitment',
     '/requests',
     '/referrals/links',
-    '/bans',
-    '/bans/id',
-    '/bans/device',
-    '/bans/users',
-    '/bans/history',
-    '/official-id-powers',
+    '/reports',
   ],
   allowedModules: [
     'dashboard',
@@ -216,6 +265,7 @@ const stateManagerPermissions: RoleDefinition = {
     '/recruitment',
     '/requests',
     '/referrals/links',
+    '/reports',
   ],
   allowedModules: [
     'dashboard',
@@ -252,8 +302,8 @@ export const ROLE_PERMISSION_MATRIX: Record<string, RoleDefinition> = {
     name: 'Super Admin',
     allowedRoutes: [
       '/dashboard',
-      '/app-releases',
-      '/screen-security',
+      '/team',
+      '/employees',
       '/admins',
       '/admins/create',
       '/admins/request',
@@ -272,57 +322,25 @@ export const ROLE_PERMISSION_MATRIX: Record<string, RoleDefinition> = {
       '/customer-support',
       '/customer-support/create',
       '/customer-support/request',
-      '/recharges',
-      '/recharges/user',
-      '/recharges/seller',
-      '/recharges/history',
       '/reports',
       '/help-support',
-      '/referrals',
       '/referrals/links',
+      '/recruitment',
+      '/requests',
       '/profile',
-      '/rooms',
-      '/store',
-      '/store/unique-id-levels',
-      '/store/unique-ids',
-      '/users/unique-ids',
-      '/bd-agency-access',
-      '/store/unique-ids/users',
-      '/store/distribute',
-      '/store/frames',
-      '/store/entries',
-      '/store/entry',
-      '/frames',
-      '/entries',
-      '/vip',
-      '/vip-svip',
-      '/identity-vip-studio',
-      '/plans/recharge',
-      '/plans/beans',
-      '/plans/svip',
-      '/king-of-kings',
-      '/levels',
-      '/host-levels',
-      '/family',
-      '/cp',
-      '/gifts',
-      '/gifts/*',
     ],
     allowedModules: [
       'Dashboard',
-      'Users',
-      'Finance',
       'Reports',
-      'Settings',
       'Admin',
+      'BDLeader',
+      'BD',
       'Agency',
       'Host',
       'CustomerSupport',
       'HelpSupport',
       'Referrals',
       'Profile',
-      'Store',
-      'Gifts',
     ],
     allowedActions: ['*'],
   },
@@ -331,8 +349,8 @@ export const ROLE_PERMISSION_MATRIX: Record<string, RoleDefinition> = {
     name: 'Admin',
     allowedRoutes: [
       '/dashboard',
-      '/app-releases',
-      '/screen-security',
+      '/team',
+      '/employees',
       '/bd-leaders',
       '/bd-leaders/create',
       '/bd-leaders/request',
@@ -348,57 +366,24 @@ export const ROLE_PERMISSION_MATRIX: Record<string, RoleDefinition> = {
       '/customer-support',
       '/customer-support/create',
       '/customer-support/request',
-      '/recharges',
-      '/recharges/user',
-      '/recharges/seller',
-      '/recharges/history',
       '/reports',
-      '/verification/requests',
       '/help-support',
-      '/referrals',
       '/referrals/links',
+      '/recruitment',
+      '/requests',
       '/profile',
-      '/rooms',
-      '/store',
-      '/store/unique-id-levels',
-      '/store/unique-ids',
-      '/users/unique-ids',
-      '/bd-agency-access',
-      '/store/unique-ids/users',
-      '/store/distribute',
-      '/store/frames',
-      '/store/entries',
-      '/store/entry',
-      '/frames',
-      '/entries',
-      '/vip',
-      '/vip-svip',
-      '/identity-vip-studio',
-      '/plans/recharge',
-      '/plans/beans',
-      '/plans/svip',
-      '/king-of-kings',
-      '/levels',
-      '/host-levels',
-      '/family',
-      '/cp',
-      '/gifts',
-      '/gifts/*',
     ],
     allowedModules: [
       'Dashboard',
-      'Users',
-      'Finance',
       'Reports',
-      'Settings',
+      'BDLeader',
+      'BD',
       'Agency',
       'Host',
       'CustomerSupport',
       'HelpSupport',
       'Referrals',
       'Profile',
-      'Store',
-      'Gifts',
     ],
     allowedActions: ['*'],
   },
@@ -576,6 +561,7 @@ export const ROLE_PERMISSION_MATRIX: Record<string, RoleDefinition> = {
   coinSeller: {
     name: 'Coin Seller',
     allowedRoutes: [
+      '/dashboard',
       '/recharges/user',
       '/seller',
       '/seller/recharge',
@@ -585,6 +571,7 @@ export const ROLE_PERMISSION_MATRIX: Record<string, RoleDefinition> = {
       '/profile',
     ],
     allowedModules: [
+      'Dashboard',
       'Recharge',
       'Seller',
       'Finance',
@@ -600,8 +587,6 @@ export const ROLE_PERMISSION_MATRIX: Record<string, RoleDefinition> = {
     name: 'Customer Support',
     allowedRoutes: [
       '/dashboard',
-      '/referrals',
-      '/referrals/links',
       '/help-support',
       '/support-tickets',
       '/reports',
@@ -624,22 +609,33 @@ export const ROLE_PERMISSION_MATRIX: Record<string, RoleDefinition> = {
   },
 };
 
+export const normalizeRbacRole = (role?: string | null): string => {
+  const compactRole = String(role || '').trim().toLowerCase().replace(/[-_\s]/g, '');
+  if (!compactRole) return 'user';
+  if (compactRole === 'owner') return 'owner';
+  if (compactRole === 'operator') return 'operator';
+  if (compactRole === 'countrymanager') return 'countryManager';
+  if (compactRole === 'statemanager') return 'stateManager';
+  if (compactRole === 'superadmin') return 'superAdmin';
+  if (compactRole === 'admin') return 'admin';
+  if (compactRole === 'bdleader') return 'bdLeader';
+  if (compactRole === 'bd') return 'bd';
+  if (compactRole === 'agency') return 'agency';
+  if (compactRole === 'coinseller' || compactRole === 'seller') return 'coinSeller';
+  if (compactRole === 'customersupport' || compactRole === 'customerservice' || compactRole === 'cs') return 'customerSupport';
+  if (compactRole === 'host') return 'host';
+  return String(role || 'user');
+};
+
 /**
  * Check if a route is allowed for a given role
  */
 export const isRouteAllowed = (role: string, route: string): boolean => {
-  if (!role || role === 'owner') return true;
+  if (!role) return false;
 
   const path = route.split('?')[0].split('#')[0];
-  const compactRole = String(role || '').toLowerCase().replace(/[-_\s]/g, '');
-  const canonicalRole =
-    compactRole === 'countrymanager' ? 'countryManager'
-    : compactRole === 'statemanager' ? 'stateManager'
-    : compactRole === 'superadmin' ? 'superAdmin'
-    : compactRole === 'bdleader' ? 'bdLeader'
-    : compactRole === 'coinseller' ? 'coinSeller'
-    : compactRole === 'customersupport' || compactRole === 'customerservice' ? 'customerSupport'
-    : role;
+  const canonicalRole = normalizeRbacRole(role);
+  if (canonicalRole === 'owner') return true;
 
   if (path === '/official-id-powers' || path.startsWith('/official-id-powers/')) {
     return canonicalRole === 'owner';
@@ -647,16 +643,20 @@ export const isRouteAllowed = (role: string, route: string): boolean => {
   if (path === '/bans' || path.startsWith('/bans/') || path === '/device-limits' || path.startsWith('/device-limits/')) {
     return canonicalRole === 'owner' || canonicalRole === 'operator';
   }
-  if (path === '/team' || path.startsWith('/team/')) return ['owner', 'operator', 'countryManager', 'country-manager', 'stateManager', 'state-manager', 'superAdmin', 'super-admin', 'admin', 'bdLeader', 'bd-leader', 'bd', 'agency', 'host'].includes(role);
+  if (path === '/team' || path.startsWith('/team/')) {
+    return ['owner', 'operator', 'countryManager', 'stateManager', 'superAdmin', 'admin', 'bdLeader', 'bd', 'agency', 'host'].includes(canonicalRole);
+  }
 
-
-  // Check if role is restricted from store, rooms, referrals, users, and messaging
-  const normalizedRole = role.toLowerCase().replace(/[-_]/g, '');
+  // Keep User Refer & Earn restricted while allowing Staff Referral Links for authorized hierarchy roles
+  const normalizedRole = canonicalRole.toLowerCase();
   const isRestrictedRole = STORE_AND_OPS_RESTRICTED_ROLES.some(
-    (r) => r.toLowerCase().replace(/[-_]/g, '') === normalizedRole
+    (r) => r.toLowerCase().replace(/[-_\s]/g, '') === normalizedRole
   );
 
   if (isRestrictedRole) {
+    if (path === '/referrals' || path === '/referrals/user' || path.startsWith('/referrals/user/')) {
+      return false;
+    }
     if (STORE_AND_OPS_RESTRICTED_ROUTES.some(
       (denied) => path === denied || path.startsWith(`${denied}/`)
     )) {
@@ -664,8 +664,8 @@ export const isRouteAllowed = (role: string, route: string): boolean => {
     }
   }
 
-  // Universal routes accessible to all authenticated roles
-  const UNIVERSAL_ALLOWED_ROUTES = ['/dashboard', '/profile', '/tasks'];
+  // Universal routes accessible to all authenticated panel roles
+  const UNIVERSAL_ALLOWED_ROUTES = ['/dashboard', '/profile'];
   if (UNIVERSAL_ALLOWED_ROUTES.some((allowed) => path === allowed || path.startsWith(`${allowed}/`))) {
     return true;
   }
@@ -673,19 +673,20 @@ export const isRouteAllowed = (role: string, route: string): boolean => {
   const roleDef = ROLE_PERMISSION_MATRIX[canonicalRole] || ROLE_PERMISSION_MATRIX[role];
   if (!roleDef) return false;
 
-  if (role === 'superAdmin' && SUPER_ADMIN_DENIED_ROUTES.some(
+  if (canonicalRole === 'superAdmin' && SUPER_ADMIN_DENIED_ROUTES.some(
     (denied) => path === denied || path.startsWith(`${denied}/`)
   )) {
     return false;
   }
 
-  if (role === 'admin' && ADMIN_DENIED_ROUTES.some(
+  if (canonicalRole === 'admin' && ADMIN_DENIED_ROUTES.some(
     (denied) => path === denied || path.startsWith(`${denied}/`)
   )) {
     return false;
   }
 
-  if (role === 'operator') {
+  if (canonicalRole === 'operator') {
+    if (path === '/referrals' || path === '/referrals/user' || path.startsWith('/referrals/user/')) return false;
     if (path === '/store/distribute' || path.startsWith('/store/distribute')) return true;
     if (OPERATOR_DENIED_ROUTES.some(
       (denied) => path === denied || path.startsWith(`${denied}/`)
@@ -708,7 +709,8 @@ export const isRouteAllowed = (role: string, route: string): boolean => {
  * Check if an action is permitted for a role on a module
  */
 export const hasPermission = (role: string, moduleName: string, actionName: string): boolean => {
-  const roleDef = ROLE_PERMISSION_MATRIX[role];
+  const canonicalRole = normalizeRbacRole(role);
+  const roleDef = ROLE_PERMISSION_MATRIX[canonicalRole] || ROLE_PERMISSION_MATRIX[role];
   if (!roleDef) return false;
   if (roleDef.allowedActions.includes('*')) return true;
 
