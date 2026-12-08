@@ -32,6 +32,7 @@ interface SidebarItem {
     submenu?: SubmenuItem[];
     category: string;
     ownerOnly?: boolean;
+    allowedRoles?: string[];
 }
 
 interface SidebarSection {
@@ -113,7 +114,7 @@ const managementSidebarSections: SidebarSection[] = [
             { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, category: 'Dashboard' },
             { name: 'Party Rooms (Pin)', href: '/rooms', icon: Radio, category: 'Dashboard' },
             { name: 'Asset Distribution', href: '/store/distribute', icon: Sparkles, category: 'Dashboard' },
-            { name: 'Official ID Powers', href: '/official-id-powers', icon: Key, category: 'Dashboard' },
+            { name: 'Official ID Powers', href: '/official-id-powers', icon: Key, category: 'Dashboard', ownerOnly: true },
             { name: 'App Releases (APK)', href: '/app-releases', icon: Download, category: 'Dashboard' },
             { name: 'Screen Security & Code', href: '/screen-security', icon: ShieldCheck, category: 'Dashboard' },
             { name: 'Video Live Rooms', href: '/live/rooms', icon: Radio, category: 'Dashboard' },
@@ -134,10 +135,10 @@ const managementSidebarSections: SidebarSection[] = [
         title: 'DEVICE & SECURITY CONTROL',
         category: 'Notifications',
         items: [
-            { name: 'Device Limits & Bans', href: '/bans/device', icon: AlertOctagon, category: 'Notifications' },
-            { name: 'ID & Account Bans', href: '/bans/id', icon: Ban, category: 'Notifications' },
-            { name: 'Banned Users Directory', href: '/bans/users', icon: UserX, category: 'Notifications' },
-            { name: 'Security & Ban History', href: '/bans/history', icon: History, category: 'Notifications' }
+            { name: 'Device Limits & Bans', href: '/bans/device', icon: AlertOctagon, category: 'Notifications', allowedRoles: ['owner', 'operator'] },
+            { name: 'ID & Account Bans', href: '/bans/id', icon: Ban, category: 'Notifications', allowedRoles: ['owner', 'operator'] },
+            { name: 'Banned Users Directory', href: '/bans/users', icon: UserX, category: 'Notifications', allowedRoles: ['owner', 'operator'] },
+            { name: 'Security & Ban History', href: '/bans/history', icon: History, category: 'Notifications', allowedRoles: ['owner', 'operator'] }
         ]
     },
     {
@@ -196,7 +197,7 @@ const adminSidebarSections: SidebarSection[] = [
             { name: 'Video Access Control', href: '/video-access', icon: Video, category: 'Dashboard' },
             { name: 'Live Rooms (Pin)', href: '/rooms', icon: Radio, category: 'Dashboard' },
             { name: 'Asset Distribution', href: '/store/distribute', icon: Sparkles, category: 'Dashboard' },
-            { name: 'Official ID Powers', href: '/official-id-powers', icon: Key, category: 'Dashboard' },
+            { name: 'Official ID Powers', href: '/official-id-powers', icon: Key, category: 'Dashboard', ownerOnly: true },
             { name: 'Agora RTC Status', href: '/settings/communication/agora', icon: Radio, category: 'Dashboard' },
         ]
     },
@@ -395,10 +396,10 @@ const adminSidebarSections: SidebarSection[] = [
         category: 'Notifications',
         items: [
             { name: 'Chat Violations', href: '/moderation/violations', icon: ShieldAlert, category: 'Notifications' },
-            { name: 'ID Ban', href: '/bans/id', icon: Ban, category: 'Notifications' },
-            { name: 'Device Limits & Bans', href: '/bans/device', icon: AlertOctagon, category: 'Notifications' },
-            { name: 'Banned Users Directory', href: '/bans/users', icon: UserX, category: 'Notifications' },
-            { name: 'Ban History Audit', href: '/bans/history', icon: History, category: 'Notifications' },
+            { name: 'ID Ban', href: '/bans/id', icon: Ban, category: 'Notifications', allowedRoles: ['owner', 'operator'] },
+            { name: 'Device Limits & Bans', href: '/bans/device', icon: AlertOctagon, category: 'Notifications', allowedRoles: ['owner', 'operator'] },
+            { name: 'Banned Users Directory', href: '/bans/users', icon: UserX, category: 'Notifications', allowedRoles: ['owner', 'operator'] },
+            { name: 'Ban History Audit', href: '/bans/history', icon: History, category: 'Notifications', allowedRoles: ['owner', 'operator'] },
             { name: 'Event', href: '/events', icon: Calendar, category: 'Notifications' },
             { name: 'Bulk Broadcast & Messages', href: '/messages/system', icon: MessageSquare, category: 'Notifications' },
             { name: 'Activity', href: '/messages/activity', icon: Bell, category: 'Notifications' },
@@ -664,7 +665,10 @@ export default function Sidebar() {
         }
 
         const filteredItems = section.items.map(item => {
-            if (item.ownerOnly && user?.role !== 'owner') {
+            if (item.ownerOnly && roleStr !== 'owner') {
+                return null;
+            }
+            if (item.allowedRoles && !item.allowedRoles.includes(roleStr)) {
                 return null;
             }
             if (isStoreOpsRestricted) {

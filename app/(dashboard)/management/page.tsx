@@ -28,8 +28,11 @@ import {
 } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 import GiftFormModal from '@/components/gifts/GiftFormModal';
+import { useAuth } from '@/contexts/AuthContext';
 
 export default function ManagementDashboardPage() {
+  const { user } = useAuth();
+  const canAccessBans = ['owner', 'operator'].includes(String(user?.role || '').toLowerCase());
   const [stats, setStats] = useState({
     totalUsers: 0,
     totalHosts: 0,
@@ -252,7 +255,8 @@ export default function ManagementDashboardPage() {
             </CardContent>
           </Card>
 
-          {/* Card 4: Device & Account Security */}
+          {/* Card 4: Device & Account Security (Owner & Operator Only) */}
+          {canAccessBans && (
           <Card glass className="bg-slate-900/60 border-slate-800 hover:border-rose-500/50 transition-all group">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
@@ -279,6 +283,7 @@ export default function ManagementDashboardPage() {
               </Link>
             </CardContent>
           </Card>
+          )}
 
           {/* Card 5: Host & Level Management */}
           <Card glass className="bg-slate-900/60 border-slate-800 hover:border-cyan-500/50 transition-all group">

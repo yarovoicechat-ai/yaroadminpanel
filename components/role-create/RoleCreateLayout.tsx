@@ -1,8 +1,10 @@
 'use client';
 
 import { ReactNode, useState, useEffect } from 'react';
-import { CheckCircle, Save, RotateCcw, ArrowRight, ArrowLeft, Sparkles, Lock } from 'lucide-react';
+import { CheckCircle, Save, RotateCcw, ArrowRight, ArrowLeft, Sparkles, Lock, ShieldAlert } from 'lucide-react';
 import { ReferralBanner, ReferralState } from './ReferralBanner';
+import { useAuth } from '@/contexts/AuthContext';
+import { canActorHireRole } from '@/lib/roleHiringRules';
 
 export interface FormStep {
     id: string;
@@ -49,8 +51,16 @@ export function RoleCreateLayout({
     onRestoreDraft,
     children,
 }: RoleCreateLayoutProps) {
+    const { user } = useAuth();
     const [referralState, setReferralState] = useState<ReferralState | null>(null);
     const [draftSaved, setDraftSaved] = useState(false);
+
+    const loggedInRoleBlocked = Boolean(user?.role && !canActorHireRole(user.role, roleKey));
+    const referrerRoleBlocked = Boolean(
+        referralState?.isVerified &&
+        referralState?.referrerRole &&
+        !canActorHireRole(referralState.referrerRole, roleKey)
+    );
 
     const handleReferralVerified = (data: ReferralState) => {
         setReferralState(data);
@@ -146,9 +156,33 @@ export function RoleCreateLayout({
                 <div className="bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
 
                     {/* Referral Banner */}
-                    <ReferralBanner onReferralVerified={handleReferralVerified} />
+                    <ReferralBanner onReferralVerified={handleReferralVerified} targetRole={roleKey} />
 
-                    {!referralState?.isVerified ? (
+                    {loggedInRoleBlocked ? (
+                        <div className="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-8 text-center space-y-4 my-6 backdrop-blur-md">
+                            <div className="w-14 h-14 bg-rose-500/20 text-rose-400 rounded-full flex items-center justify-center mx-auto border border-rose-500/40">
+                                <ShieldAlert className="w-7 h-7" />
+                            </div>
+                            <div className="space-y-1">
+                                <h3 className="text-lg font-black text-white uppercase tracking-wider">Hiring Restricted (Same or Higher Post)</h3>
+                                <p className="text-xs text-white/75 max-w-md mx-auto leading-relaxed">
+                                    Your role (<strong className="text-amber-300">{user?.role}</strong>) cannot hire or create a <strong className="text-white">{roleTitle}</strong>. Only a strictly higher post can hire this position.
+                                </p>
+                            </div>
+                        </div>
+                    ) : referrerRoleBlocked ? (
+                        <div className="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-8 text-center space-y-4 my-6 backdrop-blur-md">
+                            <div className="w-14 h-14 bg-rose-500/20 text-rose-400 rounded-full flex items-center justify-center mx-auto border border-rose-500/40">
+                                <ShieldAlert className="w-7 h-7" />
+                            </div>
+                            <div className="space-y-1">
+                                <h3 className="text-lg font-black text-white uppercase tracking-wider">Referrer Not Eligible</h3>
+                                <p className="text-xs text-white/75 max-w-md mx-auto leading-relaxed">
+                                    A <strong className="text-amber-300">{referralState?.referrerRole}</strong> cannot refer or hire the same or a higher post ({roleTitle}).
+                                </p>
+                            </div>
+                        </div>
+                    ) : !referralState?.isVerified ? (
                         <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-8 text-center space-y-4 my-6 backdrop-blur-md">
                             <div className="w-14 h-14 bg-amber-500/20 text-amber-400 rounded-full flex items-center justify-center mx-auto border border-amber-500/40">
                                 <Lock className="w-7 h-7" />

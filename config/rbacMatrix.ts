@@ -45,6 +45,15 @@ export interface RoleDefinition {
 const SUPER_ADMIN_DENIED_ROUTES = [
   '/users',
   '/super-admins',
+  '/country-managers',
+  '/state-managers',
+  '/operators',
+  '/official-id-powers',
+  '/bans',
+  '/bans/id',
+  '/bans/device',
+  '/bans/users',
+  '/bans/history',
   '/avatar-requests',
   '/bios',
   '/host-management',
@@ -60,6 +69,18 @@ const SUPER_ADMIN_DENIED_ROUTES = [
 const ADMIN_DENIED_ROUTES = [
   '/users',
   '/super-admins',
+  '/country-managers',
+  '/state-managers',
+  '/operators',
+  '/admins',
+  '/admins/create',
+  '/admins/request',
+  '/official-id-powers',
+  '/bans',
+  '/bans/id',
+  '/bans/device',
+  '/bans/users',
+  '/bans/history',
   '/avatar-requests',
   '/bios',
   '/host-management',
@@ -161,7 +182,7 @@ const countryManagerPermissions: RoleDefinition = {
     'referrals',
     'Referrals',
   ],
-  allowedActions: ['view', 'read', 'create', 'update', 'approve', 'reject', 'list', 'idBan', 'deviceBan'],
+  allowedActions: ['view', 'read', 'create', 'update', 'approve', 'reject', 'list'],
 };
 
 const stateManagerPermissions: RoleDefinition = {
@@ -195,12 +216,6 @@ const stateManagerPermissions: RoleDefinition = {
     '/recruitment',
     '/requests',
     '/referrals/links',
-    '/bans',
-    '/bans/id',
-    '/bans/device',
-    '/bans/users',
-    '/bans/history',
-    '/official-id-powers',
   ],
   allowedModules: [
     'dashboard',
@@ -218,7 +233,7 @@ const stateManagerPermissions: RoleDefinition = {
     'referrals',
     'Referrals',
   ],
-  allowedActions: ['view', 'read', 'create', 'update', 'approve', 'reject', 'list', 'idBan', 'deviceBan'],
+  allowedActions: ['view', 'read', 'create', 'update', 'approve', 'reject', 'list'],
 };
 
 export const ROLE_PERMISSION_MATRIX: Record<string, RoleDefinition> = {
@@ -292,12 +307,6 @@ export const ROLE_PERMISSION_MATRIX: Record<string, RoleDefinition> = {
       '/cp',
       '/gifts',
       '/gifts/*',
-      '/bans',
-      '/bans/id',
-      '/bans/device',
-      '/bans/users',
-      '/bans/history',
-      '/official-id-powers',
     ],
     allowedModules: [
       'Dashboard',
@@ -324,9 +333,6 @@ export const ROLE_PERMISSION_MATRIX: Record<string, RoleDefinition> = {
       '/dashboard',
       '/app-releases',
       '/screen-security',
-      '/admins',
-      '/admins/create',
-      '/admins/request',
       '/bd-leaders',
       '/bd-leaders/create',
       '/bd-leaders/request',
@@ -378,12 +384,6 @@ export const ROLE_PERMISSION_MATRIX: Record<string, RoleDefinition> = {
       '/cp',
       '/gifts',
       '/gifts/*',
-      '/bans',
-      '/bans/id',
-      '/bans/device',
-      '/bans/users',
-      '/bans/history',
-      '/official-id-powers',
     ],
     allowedModules: [
       'Dashboard',
@@ -391,7 +391,6 @@ export const ROLE_PERMISSION_MATRIX: Record<string, RoleDefinition> = {
       'Finance',
       'Reports',
       'Settings',
-      'Admin',
       'Agency',
       'Host',
       'CustomerSupport',
@@ -402,6 +401,52 @@ export const ROLE_PERMISSION_MATRIX: Record<string, RoleDefinition> = {
       'Gifts',
     ],
     allowedActions: ['*'],
+  },
+
+  bdLeader: {
+    name: 'BD Leader',
+    allowedRoutes: [
+      '/dashboard',
+      '/profile',
+      '/team',
+      '/employees',
+      '/bds',
+      '/bds/create',
+      '/bds/request',
+      '/agencies',
+      '/agencies/create',
+      '/agencies/request',
+      '/hosts',
+      '/hosts/create',
+      '/hosts/request',
+      '/customer-support',
+      '/customer-support/create',
+      '/customer-support/request',
+      '/referrals/links',
+      '/requests',
+    ],
+    allowedModules: ['Dashboard', 'BD', 'Agency', 'Host', 'CustomerSupport', 'Referrals', 'Profile'],
+    allowedActions: ['view', 'create', 'edit', 'approve', 'reject'],
+  },
+
+  bd: {
+    name: 'BD',
+    allowedRoutes: [
+      '/dashboard',
+      '/profile',
+      '/team',
+      '/employees',
+      '/agencies',
+      '/agencies/create',
+      '/agencies/request',
+      '/hosts',
+      '/hosts/create',
+      '/hosts/request',
+      '/referrals/links',
+      '/requests',
+    ],
+    allowedModules: ['Dashboard', 'Agency', 'Host', 'Referrals', 'Profile'],
+    allowedActions: ['view', 'create', 'edit', 'approve', 'reject'],
   },
 
   operator: {
@@ -466,7 +511,6 @@ export const ROLE_PERMISSION_MATRIX: Record<string, RoleDefinition> = {
       '/bans/device',
       '/bans/users',
       '/bans/history',
-      '/official-id-powers',
     ],
     allowedModules: [
       'Dashboard',
@@ -587,6 +631,22 @@ export const isRouteAllowed = (role: string, route: string): boolean => {
   if (!role || role === 'owner') return true;
 
   const path = route.split('?')[0].split('#')[0];
+  const compactRole = String(role || '').toLowerCase().replace(/[-_\s]/g, '');
+  const canonicalRole =
+    compactRole === 'countrymanager' ? 'countryManager'
+    : compactRole === 'statemanager' ? 'stateManager'
+    : compactRole === 'superadmin' ? 'superAdmin'
+    : compactRole === 'bdleader' ? 'bdLeader'
+    : compactRole === 'coinseller' ? 'coinSeller'
+    : compactRole === 'customersupport' || compactRole === 'customerservice' ? 'customerSupport'
+    : role;
+
+  if (path === '/official-id-powers' || path.startsWith('/official-id-powers/')) {
+    return canonicalRole === 'owner';
+  }
+  if (path === '/bans' || path.startsWith('/bans/') || path === '/device-limits' || path.startsWith('/device-limits/')) {
+    return canonicalRole === 'owner' || canonicalRole === 'operator';
+  }
   if (path === '/team' || path.startsWith('/team/')) return ['owner', 'operator', 'countryManager', 'country-manager', 'stateManager', 'state-manager', 'superAdmin', 'super-admin', 'admin', 'bdLeader', 'bd-leader', 'bd', 'agency', 'host'].includes(role);
 
 
@@ -610,8 +670,8 @@ export const isRouteAllowed = (role: string, route: string): boolean => {
     return true;
   }
 
-  const roleDef = ROLE_PERMISSION_MATRIX[role];
-  if (!roleDef) return true;
+  const roleDef = ROLE_PERMISSION_MATRIX[canonicalRole] || ROLE_PERMISSION_MATRIX[role];
+  if (!roleDef) return false;
 
   if (role === 'superAdmin' && SUPER_ADMIN_DENIED_ROUTES.some(
     (denied) => path === denied || path.startsWith(`${denied}/`)

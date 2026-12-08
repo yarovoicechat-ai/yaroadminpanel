@@ -20,6 +20,7 @@ import { toast } from 'sonner';
 import { apiClient } from '@/lib/apiClient';
 import { useAuth } from '@/contexts/AuthContext';
 import { PromoteTransferModal, PromoteTransferTarget } from '@/components/dashboard/PromoteTransferModal';
+import { documentFileType } from '@/lib/documentFiles';
 
 export type UnifiedRoleKey =
     | 'super-admin'
@@ -857,6 +858,37 @@ export default function UnifiedRoleListPage({ roleKey }: { roleKey: UnifiedRoleK
                                             </div>
                                         ))}
                                     </div>
+
+                                    {Array.isArray(downlineData?.member?.memberDocuments) && downlineData.member.memberDocuments.length > 0 ? (
+                                        <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
+                                            <p className="text-xs font-bold text-cyan-300">
+                                                Uploaded KYC &amp; Identity Documents ({downlineData.member.memberDocuments.length})
+                                            </p>
+                                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                                                {downlineData.member.memberDocuments.map((doc: any, idx: number) => {
+                                                    const kind = documentFileType(doc.url, doc.label).kind;
+                                                    return (
+                                                        <a
+                                                            key={`${doc.url}-${idx}`}
+                                                            href={doc.url}
+                                                            target="_blank"
+                                                            rel="noreferrer"
+                                                            className="p-2 rounded-xl bg-slate-950 border border-slate-800 hover:border-cyan-500/50 transition-colors space-y-1.5 block text-center"
+                                                        >
+                                                            <p className="text-[10px] text-slate-300 font-semibold truncate">{doc.label}</p>
+                                                            {kind === 'image' ? (
+                                                                <img src={doc.url} alt={doc.label} className="w-full h-24 object-cover rounded-lg" />
+                                                            ) : (
+                                                                <div className="h-24 flex items-center justify-center text-xs text-cyan-300 font-semibold">
+                                                                    Open Document
+                                                                </div>
+                                                            )}
+                                                        </a>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+                                    ) : null}
 
                                     {downlineData?.member ? (
                                         <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-800">

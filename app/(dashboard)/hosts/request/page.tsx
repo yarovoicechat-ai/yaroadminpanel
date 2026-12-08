@@ -18,6 +18,7 @@ import { ApprovalSuccessDialog, ApprovalCredentials } from '@/components/request
 import { DeleteRequestButton } from '@/components/requests/DeleteRequestButton';
 import { PromoteTransferModal, PromoteTransferTarget } from '@/components/dashboard/PromoteTransferModal';
 import { canViewRequestSecrets, redactApprovalCredentials } from '@/lib/requestVisibility';
+import { collectRequestDocuments, requestDocumentUrl, NormalizedRequestDoc } from '@/lib/documentFiles';
 
 // Types Definition
 export type HostStatusType = 'active' | 'inactive';
@@ -59,6 +60,7 @@ export interface HostRequestData {
     aadhaarBack: string;
     panCard: string;
     selfieWithIdCard: string;
+    allDocuments?: NormalizedRequestDoc[];
     password?: string;
     voiceAudioUrl: string;
     voiceDuration: string; // e.g. "0:28"
@@ -309,10 +311,11 @@ export default function HostRequestsPage() {
                         registrationDate: item.createdAt ? new Date(item.createdAt).toLocaleString('en-IN') : '—',
                         aadhaarNo: d.aadhaarNo || '',
                         panNo: d.panNo || '',
-                        aadhaarFront: canViewSecrets ? d.adharFront || d.aadhaarFront || (Array.isArray(item.documents) ? item.documents.find((doc: any) => (typeof doc?.name === 'string' && doc.name.toLowerCase().includes('front')) || doc?.documentType === 'GovtID')?.url : '') || '' : '',
-                        aadhaarBack: canViewSecrets ? d.adharBack || d.aadhaarBack || (Array.isArray(item.documents) ? item.documents.find((doc: any) => typeof doc?.name === 'string' && doc.name.toLowerCase().includes('back'))?.url : '') || '' : '',
-                        panCard: canViewSecrets ? d.panCard || d.panCardUrl || d.panCopyUrl || d.pan || (Array.isArray(item.documents) ? item.documents.find((doc: any) => (typeof doc?.name === 'string' && doc.name.toLowerCase().includes('pan')) || doc?.documentType === 'PAN' || doc?.documentType === 'Certificate')?.url : '') || '' : '',
-                        selfieWithIdCard: canViewSecrets ? d.selfieWithIdCard || (Array.isArray(item.documents) ? item.documents.find((doc: any) => (typeof doc?.name === 'string' && doc.name.toLowerCase().includes('selfie')) || doc?.documentType === 'SelfieWithID' || doc?.documentType === 'SelfieWithIdCard')?.url : '') || '' : '',
+                        aadhaarFront: requestDocumentUrl(item, 'front') || d.adharFront || d.aadhaarFront || d.adharFrontUrl || d.aadhaarFrontUrl || (Array.isArray(item.documents) ? item.documents.find((doc: any) => (typeof doc?.name === 'string' && doc.name.toLowerCase().includes('front')) || doc?.documentType === 'GovtID')?.url : '') || '',
+                        aadhaarBack: requestDocumentUrl(item, 'back') || d.adharBack || d.aadhaarBack || d.adharBackUrl || d.aadhaarBackUrl || (Array.isArray(item.documents) ? item.documents.find((doc: any) => typeof doc?.name === 'string' && doc.name.toLowerCase().includes('back'))?.url : '') || '',
+                        panCard: requestDocumentUrl(item, 'pan') || d.panCard || d.panCardUrl || d.panCopyUrl || d.pan || (Array.isArray(item.documents) ? item.documents.find((doc: any) => (typeof doc?.name === 'string' && doc.name.toLowerCase().includes('pan')) || doc?.documentType === 'PAN' || doc?.documentType === 'Certificate')?.url : '') || '',
+                        selfieWithIdCard: requestDocumentUrl(item, 'selfie') || d.selfieWithIdCard || d.selfieWithIdCardUrl || d.selfieWithId || d.selfieUrl || (Array.isArray(item.documents) ? item.documents.find((doc: any) => (typeof doc?.name === 'string' && doc.name.toLowerCase().includes('selfie')) || doc?.documentType === 'SelfieWithID' || doc?.documentType === 'SelfieWithIdCard')?.url : '') || '',
+                        allDocuments: collectRequestDocuments(item),
                         password: String(d.password || item.passwordBeforeApproval || item.generatedCredentials?.password || '').trim(),
                         voiceAudioUrl: d.voiceAudioUrl || d.audio || d.audioUrl || d.voiceUrl || d.voice || d.portfolio || d.introAudio || d.audioURL || (Array.isArray(item.documents) ? item.documents.find((doc: any) => doc?.documentType === 'Voice' || doc?.documentType === 'Audio' || doc?.documentType === 'Portfolio' || (typeof doc?.name === 'string' && (doc.name.toLowerCase().includes('voice') || doc.name.toLowerCase().includes('portfolio') || doc.name.toLowerCase().includes('audition'))))?.url : '') || '',
                         voiceDuration: d.voiceDuration || '0:30',
@@ -1760,6 +1763,27 @@ export default function HostRequestsPage() {
                                                 </div>
                                             )}
                                         </div>
+
+                                        {Array.isArray(selectedReq.allDocuments) && selectedReq.allDocuments.length > 0 && (
+                                            <div className="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 space-y-3">
+                                                <h4 className="font-bold text-slate-800 dark:text-slate-200">
+                                                    All Uploaded Documents ({selectedReq.allDocuments.length})
+                                                </h4>
+                                                <div className="grid grid-cols-2 gap-2.5">
+                                                    {selectedReq.allDocuments.map((doc, idx) => (
+                                                        <div key={`${doc.url}-${idx}`} className="p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-1">
+                                                            <p className="text-[10px] font-semibold text-slate-600 dark:text-slate-300 truncate">{doc.label}</p>
+                                                            <img
+                                                                src={doc.url}
+                                                                alt={doc.label}
+                                                                onClick={() => setImageZoom({ isOpen: true, url: doc.url, title: `${selectedReq.name} - ${doc.label}`, zoom: 1, rotate: 0 })}
+                                                                className="w-full h-24 object-cover rounded cursor-pointer"
+                                                            />
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
                                     </div>
                                 )}
 

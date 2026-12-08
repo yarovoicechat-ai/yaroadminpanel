@@ -37,7 +37,6 @@ export default function DocumentPreview({
                     <img
                         src={resolvedUrl}
                         alt={title}
-                        crossOrigin="anonymous"
                         className="max-h-[65vh] max-w-full rounded-lg object-contain shadow-sm border border-white/10 bg-black/40"
                         style={style}
                         onError={() => setFailed(true)}

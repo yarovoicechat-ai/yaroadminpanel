@@ -18,7 +18,7 @@ import { ApprovalSuccessDialog, ApprovalCredentials } from '@/components/request
 import { DeleteRequestButton } from '@/components/requests/DeleteRequestButton';
 import TeamReports from '@/components/team/TeamReports';
 import DocumentPreview from '@/components/requests/DocumentPreview';
-import { requestDocumentUrl } from '@/lib/documentFiles';
+import { collectRequestDocuments, requestDocumentUrl, NormalizedRequestDoc } from '@/lib/documentFiles';
 import Link from 'next/link';
 
 export type StatusType = 'active' | 'pending' | 'ready_for_interview' | 'rejected';
@@ -66,7 +66,9 @@ export interface ManagerRequestData {
     aadhaarFront: string;
     aadhaarBack: string;
     panCard: string;
+    selfieWithIdCard?: string;
     resumeUrl?: string;
+    allDocuments?: NormalizedRequestDoc[];
     qualification?: string;
     experience?: string;
     previousCompany?: string;
@@ -264,7 +266,9 @@ export default function RegionalManagerRequestPage({ region }: RegionalManagerRe
                     aadhaarFront: requestDocumentUrl(item, 'front'),
                     aadhaarBack: requestDocumentUrl(item, 'back'),
                     panCard: requestDocumentUrl(item, 'pan'),
+                    selfieWithIdCard: requestDocumentUrl(item, 'selfie'),
                     resumeUrl: requestDocumentUrl(item, 'resume'),
+                    allDocuments: collectRequestDocuments(item),
                     qualification: d.qualification || '',
                     experience: d.experience || '',
                     previousCompany: d.previousCompany || '',
@@ -337,7 +341,9 @@ export default function RegionalManagerRequestPage({ region }: RegionalManagerRe
                     aadhaarFront: requestDocumentUrl(app, 'front') || adharFront,
                     aadhaarBack: requestDocumentUrl(app, 'back') || adharBack,
                     panCard: requestDocumentUrl(app, 'pan') || panCard,
+                    selfieWithIdCard: requestDocumentUrl(app, 'selfie'),
                     resumeUrl: requestDocumentUrl(app, 'resume') || resumeDoc,
+                    allDocuments: collectRequestDocuments(app),
                     qualification: app.roleData?.qualification || '',
                     experience: app.roleData?.experience || '',
                     previousCompany: app.roleData?.previousCompany || '',

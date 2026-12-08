@@ -20,6 +20,8 @@ import {
 } from 'lucide-react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/contexts/AuthContext';
+import { isRouteAllowed } from '@/config/rbacMatrix';
 
 interface SearchOption {
   title: string;
@@ -63,14 +65,16 @@ export function CommandPalette({
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const router = useRouter();
+  const { user } = useAuth();
+  const roleAllowedOptions = commandOptions.filter(item => isRouteAllowed(user?.role || 'user', item.href));
 
   useEffect(() => {
     setSelectedIndex(0);
   }, [query]);
 
   const filtered = query.trim() === ''
-    ? commandOptions.slice(0, 8)
-    : commandOptions.filter(item => {
+    ? roleAllowedOptions.slice(0, 8)
+    : roleAllowedOptions.filter(item => {
         const text = `${item.title} ${item.category} ${item.keywords || ''}`.toLowerCase();
         return text.includes(query.toLowerCase());
       });

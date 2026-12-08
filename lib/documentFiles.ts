@@ -75,23 +75,27 @@ export function documentDownloadName(title: string, url: string): string {
 export function requestDocumentUrl(record: any, kind: 'front' | 'back' | 'pan' | 'resume' | 'selfie'): string {
     const data = record?.data || record?.roleData || record || {};
     const applicant = record?.applicant || {};
+    const roleData = record?.roleData || {};
     const fields = {
         front: [
             'adharFront', 'aadhaarFront', 'aadharFront', 'adharFrontUrl', 'aadhaarFrontUrl', 'aadharFrontUrl',
-            'govtIdUrl', 'idCardFront', 'idFront', 'frontUrl', 'frontImage', 'govtId', 'idProof', 'identityCardFront'
+            'govtIdUrl', 'idCardFront', 'idCardFrontUrl', 'idFront', 'idFrontUrl', 'frontUrl', 'frontImage',
+            'govtId', 'idProof', 'idProofUrl', 'identityCardFront', 'passportDocUrl'
         ],
         back: [
             'adharBack', 'aadhaarBack', 'aadharBack', 'adharBackUrl', 'aadhaarBackUrl', 'aadharBackUrl',
-            'idCardBack', 'idBack', 'backUrl', 'backImage', 'identityCardBack'
+            'idCardBack', 'idCardBackUrl', 'idBack', 'idBackUrl', 'backUrl', 'backImage',
+            'identityCardBack', 'addressProof', 'addressProofUrl'
         ],
         pan: [
-            'panCard', 'panCardUrl', 'pan', 'panUrl', 'panCardImage', 'taxIdUrl', 'panDoc', 'panFile'
+            'panCard', 'panCardUrl', 'panCopyUrl', 'pan', 'panUrl', 'panCardImage', 'taxIdUrl', 'panDoc', 'panFile'
         ],
         resume: [
-            'resumeUrl', 'resume', 'resumePdfUrl', 'cv', 'cvUrl', 'curriculumVitae'
+            'resumeUrl', 'resume', 'resumePdfUrl', 'cv', 'cvUrl', 'curriculumVitae', 'experienceProofUrl', 'experienceLetterUrl'
         ],
         selfie: [
-            'selfieUrl', 'selfieWithIdCard', 'selfie', 'selfieWithId', 'faceImage', 'selfieImage', 'selfieWithCard'
+            'selfieWithIdCard', 'selfieWithIdCardUrl', 'selfieWithId', 'selfieWithIdUrl',
+            'selfieUrl', 'selfie', 'faceImage', 'selfieImage', 'selfieWithCard', 'managerPhotoUrl', 'photoUrl'
         ]
     };
 
@@ -100,29 +104,109 @@ export function requestDocumentUrl(record: any, kind: 'front' | 'back' | 'pan' |
         value.trim().length > 0 &&
         (/^(https?:\/\/|data:|\/|uploads\/|[A-Za-z0-9+/=]{100,})/i.test(value.trim()));
 
-    // 1. Check data / roleData fields
+    // 1. Check data / roleData / applicant / top-level fields
     for (const field of fields[kind]) {
         if (isUrl(data[field])) return sanitizeDocumentUrl(data[field]);
+        if (isUrl(roleData[field])) return sanitizeDocumentUrl(roleData[field]);
         if (isUrl(applicant[field])) return sanitizeDocumentUrl(applicant[field]);
         if (isUrl(record[field])) return sanitizeDocumentUrl(record[field]);
     }
 
-    // 2. Check documents and attachments arrays
-    const documents = [record?.documents, data?.documents, applicant?.documents, record?.attachments, data?.attachments].flatMap(value => Array.isArray(value) ? value : []);
+    // 2. Check documents and attachments arrays (including plain string entries or fileUrl/path/src)
+    const documents = [
+        record?.documents,
+        data?.documents,
+        roleData?.documents,
+        applicant?.documents,
+        record?.attachments,
+        data?.attachments,
+        roleData?.attachments,
+    ].flatMap(value => Array.isArray(value) ? value : []);
+
     const match = documents.find(document => {
+        if (typeof document === 'string') return false;
         const type = String(document?.documentType || document?.type || '').toLowerCase().replace(/[^a-z]/g, '');
         const name = String(document?.name || document?.fileName || '').toLowerCase();
         return kind === 'front'
-            ? type.includes('front') || type.includes('aadhaar') || type.includes('adhar') || type.includes('aadhar') || type === 'govtid' || name.includes('front') || name.includes('adhar') || name.includes('aadhaar')
+            ? type.includes('front') || type.includes('aadhaar') || type.includes('adhar') || type.includes('aadhar') || type === 'govtid' || type === 'passport' || name.includes('front') || name.includes('adhar') || name.includes('aadhaar') || name.includes('govt')
             : kind === 'back'
-            ? type.includes('back') || name.includes('back')
+            ? type.includes('back') || type.includes('address') || name.includes('back') || name.includes('address')
             : kind === 'pan'
             ? type.includes('pan') || name.includes('pan')
             : kind === 'resume'
-            ? type.includes('resume') || type.includes('cv') || name.includes('resume') || name.includes('cv')
-            : type.includes('selfie') || name.includes('selfie') || type.includes('face');
+            ? type.includes('resume') || type.includes('cv') || type.includes('experience') || type.includes('certificate') || name.includes('resume') || name.includes('cv') || name.includes('experience')
+            : type.includes('selfie') || name.includes('selfie') || type.includes('face') || type === 'photo' || name.includes('manager photo');
     });
 
-    const found = match?.url || match?.fileUrl || match?.path || match?.documentUrl;
+    const found = match?.url || match?.fileUrl || match?.path || match?.documentUrl || match?.src;
     return isUrl(found) ? sanitizeDocumentUrl(found) : '';
+}
+
+export interface NormalizedRequestDoc {
+    label: string;
+    url: string;
+    documentType?: string;
+}
+
+const NAMED_DOC_FIELDS: Array<[string, string]> = [
+    ['adharFrontUrl', 'Aadhaar Front'], ['adharFront', 'Aadhaar Front'], ['aadhaarFront', 'Aadhaar Front'], ['aadhaarFrontUrl', 'Aadhaar Front'], ['aadharFront', 'Aadhaar Front'], ['aadharFrontUrl', 'Aadhaar Front'],
+    ['adharBackUrl', 'Aadhaar Back'], ['adharBack', 'Aadhaar Back'], ['aadhaarBack', 'Aadhaar Back'], ['aadhaarBackUrl', 'Aadhaar Back'], ['aadharBack', 'Aadhaar Back'], ['aadharBackUrl', 'Aadhaar Back'],
+    ['panCardUrl', 'PAN Card'], ['panCard', 'PAN Card'], ['panCopyUrl', 'PAN Card'], ['pan', 'PAN Card'], ['panUrl', 'PAN Card'],
+    ['selfieWithIdCardUrl', 'Selfie with ID Card'], ['selfieWithIdCard', 'Selfie with ID Card'], ['selfieWithId', 'Selfie with ID Card'], ['selfieWithIdUrl', 'Selfie with ID Card'], ['selfieUrl', 'Selfie / Photo'], ['selfieImage', 'Selfie'], ['managerPhotoUrl', 'Manager Photo'], ['photoUrl', 'Photo'],
+    ['govtIdUrl', 'Govt ID'], ['govtId', 'Govt ID'], ['idProof', 'ID Proof'], ['idProofUrl', 'ID Proof'], ['addressProof', 'Address Proof'], ['addressProofUrl', 'Address Proof'],
+    ['passportDocUrl', 'Passport / National ID'], ['signedNdaUrl', 'Signed NDA'], ['securityConsentUrl', 'Security Consent'], ['policeVerificationUrl', 'Police Verification'],
+    ['resumePdfUrl', 'Resume PDF'], ['resumeUrl', 'Resume'], ['resume', 'Resume'], ['cvUrl', 'CV'],
+    ['experienceProofUrl', 'Experience Proof'], ['experienceLetterUrl', 'Experience Letter'], ['educationCertUrl', 'Education Certificate'],
+    ['agencyLicenseUrl', 'Agency License'], ['agencyLicense', 'Agency License'],
+    ['verificationVideoUrl', 'Verification Video'], ['videoUrl', 'Verification Video'],
+    ['voiceAudioUrl', 'Voice Audition'], ['voiceSampleUrl', 'Voice Audition'], ['audio', 'Voice Audio'],
+];
+
+export function collectRequestDocuments(record: any): NormalizedRequestDoc[] {
+    if (!record || typeof record !== 'object') return [];
+    const data = record?.data && typeof record.data === 'object' ? record.data : {};
+    const roleData = record?.roleData && typeof record.roleData === 'object' ? record.roleData : {};
+    const applicant = record?.applicant && typeof record.applicant === 'object' ? record.applicant : {};
+
+    const results: NormalizedRequestDoc[] = [];
+    const seenUrls = new Set<string>();
+    const addUrl = (raw: any, label: string, documentType?: string) => {
+        if (typeof raw !== 'string') return;
+        const trimmed = raw.trim();
+        if (!trimmed || !(/^(https?:\/\/|data:|\/|uploads\/|[A-Za-z0-9+/=]{100,})/i.test(trimmed))) return;
+        const url = sanitizeDocumentUrl(trimmed);
+        if (!url || seenUrls.has(url)) return;
+        seenUrls.add(url);
+        results.push({ label: label || 'Document', url, documentType });
+    };
+
+    const docArrays = [
+        record?.documents,
+        data?.documents,
+        roleData?.documents,
+        applicant?.documents,
+        record?.attachments,
+        data?.attachments,
+        roleData?.attachments,
+    ];
+    for (const arr of docArrays) {
+        if (!Array.isArray(arr)) continue;
+        arr.forEach((entry: any, idx: number) => {
+            if (typeof entry === 'string') {
+                addUrl(entry, `Document ${idx + 1}`);
+            } else if (entry && typeof entry === 'object') {
+                const candidate = entry.url || entry.fileUrl || entry.path || entry.documentUrl || entry.src;
+                const label = String(entry.name || entry.documentType || entry.title || `Document ${idx + 1}`).trim();
+                addUrl(candidate, label, entry.documentType || entry.type);
+            }
+        });
+    }
+
+    for (const source of [data, roleData, applicant, record]) {
+        for (const [fieldKey, label] of NAMED_DOC_FIELDS) {
+            if (source[fieldKey]) addUrl(source[fieldKey], label, fieldKey);
+        }
+    }
+
+    return results;
 }

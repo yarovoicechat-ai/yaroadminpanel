@@ -120,12 +120,12 @@ export default function ReferralLinks() {
     bd: ['Agency', 'Host'],
     agency: ['Host'],
     coinSeller: [],
-    customerSupport: ['Customer Service Support'],
+    customerSupport: [],
   };
 
   const userRole = user?.role || 'user';
   const normalizedRole = userRole.toLowerCase().replace(/[-_\s]/g, '');
-  const allowedRoleNames = roleAllowedLinksMap[normalizedRole] || roleAllowedLinksMap[userRole] || ['Admin', 'Agency', 'Host', 'Customer Service Support'];
+  const allowedRoleNames = roleAllowedLinksMap[normalizedRole] || roleAllowedLinksMap[userRole] || [];
 
   const visibleLinks = links.filter(link => allowedRoleNames.includes(link.role));
 

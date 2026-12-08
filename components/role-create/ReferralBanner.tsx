@@ -16,9 +16,10 @@ export interface ReferralState {
 
 interface ReferralBannerProps {
     onReferralVerified: (data: ReferralState) => void;
+    targetRole?: string;
 }
 
-export function ReferralBanner({ onReferralVerified }: ReferralBannerProps) {
+export function ReferralBanner({ onReferralVerified, targetRole }: ReferralBannerProps) {
     const searchParams = useSearchParams();
     const urlRefCode = searchParams.get('ref') || searchParams.get('referrer') || '';
 
@@ -49,7 +50,8 @@ export function ReferralBanner({ onReferralVerified }: ReferralBannerProps) {
         try {
             setLoading(true);
             setErrorMessage('');
-            const res = await apiClient.get(`/api/recruitment/verify-referral?code=${encodeURIComponent(codeToVerify.trim())}`);
+            const targetQuery = targetRole ? `&targetRole=${encodeURIComponent(targetRole)}` : '';
+            const res = await apiClient.get(`/api/recruitment/verify-referral?code=${encodeURIComponent(codeToVerify.trim())}${targetQuery}`);
 
             if (res.success && res.data) {
                 const verifiedData: ReferralState = {

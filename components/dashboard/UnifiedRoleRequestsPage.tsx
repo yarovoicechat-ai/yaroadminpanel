@@ -17,6 +17,7 @@ import { ApprovalSuccessDialog, ApprovalCredentials } from '@/components/request
 import { DeleteRequestButton } from '@/components/requests/DeleteRequestButton';
 import { PromoteTransferModal, PromoteTransferTarget } from '@/components/dashboard/PromoteTransferModal';
 import { canViewRequestSecrets, redactApprovalCredentials, ManagedRequestRole } from '@/lib/requestVisibility';
+import { collectRequestDocuments, documentFileType, requestDocumentUrl, sanitizeDocumentUrl, NormalizedRequestDoc } from '@/lib/documentFiles';
 
 export interface UnifiedRequestRow {
     id: string;
@@ -46,6 +47,7 @@ export interface UnifiedRequestRow {
     voiceAudioUrl: string;
     videoUrl: string;
     resumeUrl: string;
+    allDocuments: NormalizedRequestDoc[];
     roleCode: string;
     status: 'pending' | 'approved' | 'rejected' | 'active';
     rawItem: any;
@@ -209,15 +211,38 @@ export default function UnifiedRoleRequestsPage({
             const emsList = emsRes.status === 'fulfilled' ? extractRequestRecords(emsRes.value) : [];
             const recList = recRes.status === 'fulfilled' ? extractRequestRecords(recRes.value) : [];
 
-            const seen = new Set<string>();
+            const byEmailIdx = new Map<string, number>();
+            const byIdIdx = new Map<string, number>();
             const rawList: any[] = [];
             for (const item of [...emsList, ...recList]) {
                 const key = String(item?._id || item?.id || '').trim();
-                const emailKey = String(item?.data?.email || item?.email || '').toLowerCase().trim();
-                if ((key && seen.has(key)) || (emailKey && seen.has(`e:${emailKey}`))) continue;
-                if (key) seen.add(key);
-                if (emailKey) seen.add(`e:${emailKey}`);
-                rawList.push(item);
+                const emailKey = String(item?.data?.email || item?.data?.officialEmail || item?.applicant?.email || item?.email || '').toLowerCase().trim();
+                const existingIdx =
+                    (key && byIdIdx.has(key) ? byIdIdx.get(key) : undefined) ??
+                    (emailKey && byEmailIdx.has(emailKey) ? byEmailIdx.get(emailKey) : undefined);
+
+                if (existingIdx !== undefined) {
+                    const existing = rawList[existingIdx];
+                    const mergedDocs = [
+                        ...(Array.isArray(existing.documents) ? existing.documents : []),
+                        ...(Array.isArray(existing.data?.documents) ? existing.data.documents : []),
+                        ...(Array.isArray(item.documents) ? item.documents : []),
+                        ...(Array.isArray(item.roleData?.documents) ? item.roleData.documents : []),
+                        ...(Array.isArray(item.data?.documents) ? item.data.documents : []),
+                    ];
+                    if (mergedDocs.length > 0) {
+                        existing.documents = mergedDocs;
+                    }
+                    if (item.roleData && typeof item.roleData === 'object') {
+                        existing.roleData = { ...(existing.roleData || {}), ...item.roleData };
+                    }
+                    continue;
+                }
+
+                const nextIdx = rawList.length;
+                if (key) byIdIdx.set(key, nextIdx);
+                if (emailKey) byEmailIdx.set(emailKey, nextIdx);
+                rawList.push({ ...item });
             }
 
             const mapped: UnifiedRequestRow[] = rawList.map((item: any, idx: number) => {
@@ -225,7 +250,14 @@ export default function UnifiedRoleRequestsPage({
                 const appRoleData = item.roleData && typeof item.roleData === 'object' ? item.roleData : {};
                 const rawData = item.data && typeof item.data === 'object' ? item.data : {};
                 const d = { ...appRoleData, ...appApplicant, ...rawData };
-                const docs = Array.isArray(d.documents) ? d.documents : Array.isArray(item.documents) ? item.documents : [];
+                const docs = [
+                    ...(Array.isArray(item.documents) ? item.documents : []),
+                    ...(Array.isArray(rawData.documents) ? rawData.documents : []),
+                    ...(Array.isArray(appRoleData.documents) ? appRoleData.documents : []),
+                    ...(Array.isArray(appApplicant.documents) ? appApplicant.documents : []),
+                    ...(Array.isArray(item.attachments) ? item.attachments : []),
+                    ...(Array.isArray(rawData.attachments) ? rawData.attachments : []),
+                ];
                 const rawStatus = String(item.status || 'pending').toLowerCase();
                 const status: UnifiedRequestRow['status'] =
                     rawStatus === 'approved' || rawStatus === 'active'
@@ -235,16 +267,20 @@ export default function UnifiedRoleRequestsPage({
                             : 'pending';
 
                 const aadhaarFront =
-                    resolveFileUrl(d.aadhaarFront || d.adharFront || d.adharFrontUrl || d.idProof) ||
+                    requestDocumentUrl(item, 'front') ||
+                    resolveFileUrl(d.aadhaarFront || d.adharFront || d.adharFrontUrl || d.aadhaarFrontUrl || d.govtIdUrl || d.idProof) ||
                     pickDocumentUrl(docs, [/aadha?r.*front/i, /adharfront/i, /govtid/i]);
                 const aadhaarBack =
-                    resolveFileUrl(d.aadhaarBack || d.adharBack || d.adharBackUrl || d.addressProof) ||
+                    requestDocumentUrl(item, 'back') ||
+                    resolveFileUrl(d.aadhaarBack || d.adharBack || d.adharBackUrl || d.aadhaarBackUrl || d.addressProof || d.addressProofUrl) ||
                     pickDocumentUrl(docs, [/aadha?r.*back/i, /adharback/i, /addressproof/i]);
                 const panCard =
+                    requestDocumentUrl(item, 'pan') ||
                     resolveFileUrl(d.panCard || d.panCardUrl || d.panCopyUrl || d.pan) ||
                     pickDocumentUrl(docs, [/\bpan\b/i, /pan.?card/i, /pan.?copy/i]);
                 const selfieWithIdCard =
-                    resolveFileUrl(d.selfieWithIdCard || d.selfieWithId || d.selfieUrl || d.managerPhotoUrl) ||
+                    requestDocumentUrl(item, 'selfie') ||
+                    resolveFileUrl(d.selfieWithIdCard || d.selfieWithIdCardUrl || d.selfieWithId || d.selfieWithIdUrl || d.selfieUrl || d.managerPhotoUrl) ||
                     pickDocumentUrl(docs, [/selfie/i, /manager.?photo/i]);
                 const resolvedPassword = String(
                     d.password ||
@@ -254,14 +290,16 @@ export default function UnifiedRoleRequestsPage({
                     ''
                 ).trim();
                 const voiceAudioUrl =
-                    resolveFileUrl(d.voiceAudioUrl || d.audio || d.voice) ||
+                    resolveFileUrl(d.voiceAudioUrl || d.voiceSampleUrl || d.audioUrl || d.audio || d.voiceUrl || d.voice) ||
                     pickDocumentUrl(docs, [/voice/i, /audio/i]);
                 const videoUrl =
                     resolveFileUrl(d.verificationVideoUrl || d.videoUrl || d.video) ||
                     pickDocumentUrl(docs, [/video/i]);
                 const resumeUrl =
-                    resolveFileUrl(d.resumeUrl || d.resume) ||
+                    requestDocumentUrl(item, 'resume') ||
+                    resolveFileUrl(d.resumePdfUrl || d.resumeUrl || d.resume || d.experienceProofUrl) ||
                     pickDocumentUrl(docs, [/resume/i, /cv/i, /experience/i]);
+                const allDocuments = collectRequestDocuments({ ...item, documents: docs });
 
                 const createdAt = item.createdAt || d.createdAt || '';
                 const regDate = createdAt
@@ -339,6 +377,7 @@ export default function UnifiedRoleRequestsPage({
                     voiceAudioUrl,
                     videoUrl,
                     resumeUrl,
+                    allDocuments,
                     roleCode: String(d.applicationId || item.applicationId || d.referralCode || d.agencyCode || ''),
                     status,
                     rawItem: item,
@@ -467,14 +506,29 @@ export default function UnifiedRoleRequestsPage({
 
     const renderDocThumb = (url: string, label: string) => {
         if (!url) return <span className="text-[11px] text-slate-500">—</span>;
+        const safeUrl = sanitizeDocumentUrl(url);
+        const docKind = documentFileType(safeUrl, label).kind;
+        if (docKind === 'pdf' || docKind === 'file') {
+            return (
+                <a
+                    href={safeUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-[11px] font-semibold hover:bg-indigo-500/30"
+                    title={`Open ${label}`}
+                >
+                    <FileText className="w-3 h-3" /> {docKind === 'pdf' ? 'PDF' : 'Doc'}
+                </a>
+            );
+        }
         return (
             <button
                 type="button"
-                onClick={() => setLightbox({ open: true, url, title: label, zoom: 1, rotate: 0 })}
+                onClick={() => setLightbox({ open: true, url: safeUrl, title: label, zoom: 1, rotate: 0 })}
                 className="group relative inline-block w-14 h-10 rounded-lg overflow-hidden border border-slate-700 bg-slate-900 hover:border-blue-500 transition-all"
                 title={`View ${label}`}
             >
-                <img src={url} alt={label} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                <img src={safeUrl} alt={label} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
             </button>
         );
     };
@@ -790,7 +844,17 @@ export default function UnifiedRoleRequestsPage({
                                                         <FileText className="w-3 h-3" /> Resume
                                                     </a>
                                                 ) : null}
-                                                {!req.voiceAudioUrl && !req.videoUrl && !req.resumeUrl ? (
+                                                {req.allDocuments.length > 0 ? (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setSelectedReq(req)}
+                                                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 text-[11px] font-semibold hover:bg-cyan-500/25"
+                                                        title="View All Uploaded Documents"
+                                                    >
+                                                        {req.allDocuments.length} Docs
+                                                    </button>
+                                                ) : null}
+                                                {!req.voiceAudioUrl && !req.videoUrl && !req.resumeUrl && req.allDocuments.length === 0 ? (
                                                     <span className="text-[11px] text-slate-500 inline-flex items-center gap-1"><Mic className="w-3 h-3" /> None</span>
                                                 ) : null}
                                             </div>
@@ -978,18 +1042,66 @@ export default function UnifiedRoleRequestsPage({
                                     <div key={String(lbl)} className="p-2 rounded-xl bg-slate-950 border border-slate-800 text-center">
                                         <p className="text-[10px] text-slate-400 mb-1.5">{lbl}</p>
                                         {u ? (
-                                            <img
-                                                src={String(u)}
-                                                alt={String(lbl)}
-                                                onClick={() => setLightbox({ open: true, url: String(u), title: String(lbl), zoom: 1, rotate: 0 })}
-                                                className="w-full h-24 object-cover rounded-lg cursor-pointer hover:opacity-90"
-                                            />
+                                            documentFileType(String(u), String(lbl)).kind === 'image' ? (
+                                                <img
+                                                    src={sanitizeDocumentUrl(String(u))}
+                                                    alt={String(lbl)}
+                                                    onClick={() => setLightbox({ open: true, url: sanitizeDocumentUrl(String(u)), title: String(lbl), zoom: 1, rotate: 0 })}
+                                                    className="w-full h-24 object-cover rounded-lg cursor-pointer hover:opacity-90"
+                                                />
+                                            ) : (
+                                                <a
+                                                    href={sanitizeDocumentUrl(String(u))}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    className="h-24 flex flex-col items-center justify-center gap-1 rounded-lg bg-slate-900 border border-slate-700 text-cyan-300 text-xs font-semibold hover:bg-slate-800"
+                                                >
+                                                    <FileText className="w-5 h-5" />
+                                                    Open Document
+                                                </a>
+                                            )
                                         ) : (
                                             <div className="h-24 flex items-center justify-center text-slate-600 text-xs">Not Uploaded</div>
                                         )}
                                     </div>
                                 ))}
                             </div>
+
+                            {selectedReq.allDocuments && selectedReq.allDocuments.length > 0 ? (
+                                <div className="pt-3 border-t border-slate-800 space-y-2">
+                                    <p className="text-xs font-bold text-cyan-300">
+                                        All Uploaded Documents ({selectedReq.allDocuments.length})
+                                    </p>
+                                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                                        {selectedReq.allDocuments.map((doc, idx) => {
+                                            const kind = documentFileType(doc.url, doc.label).kind;
+                                            return (
+                                                <div key={`${doc.url}-${idx}`} className="p-2 rounded-xl bg-slate-950 border border-slate-800 text-center space-y-1.5">
+                                                    <p className="text-[10px] text-slate-300 font-semibold truncate" title={doc.label}>{doc.label}</p>
+                                                    {kind === 'image' ? (
+                                                        <img
+                                                            src={doc.url}
+                                                            alt={doc.label}
+                                                            onClick={() => setLightbox({ open: true, url: doc.url, title: doc.label, zoom: 1, rotate: 0 })}
+                                                            className="w-full h-20 object-cover rounded-lg cursor-pointer hover:opacity-90"
+                                                        />
+                                                    ) : (
+                                                        <a
+                                                            href={doc.url}
+                                                            target="_blank"
+                                                            rel="noreferrer"
+                                                            className="h-20 flex flex-col items-center justify-center gap-1 rounded-lg bg-slate-900 border border-slate-700 text-cyan-300 text-[11px] font-semibold hover:bg-slate-800"
+                                                        >
+                                                            <FileText className="w-4 h-4" />
+                                                            Open {kind === 'pdf' ? 'PDF' : 'File'}
+                                                        </a>
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            ) : null}
                         </div>
 
                         <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-800">

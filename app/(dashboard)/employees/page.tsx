@@ -73,7 +73,7 @@ const ROLE_COLORS: Record<string, string> = {
 export default function EmployeesPage() {
     const { user } = useAuth();
     const actorRole = (user?.role || '').toLowerCase().replace(/[-_]/g, '');
-    const allowedRoles = ALLOWED_ROLES_PER_ACTOR[actorRole] || ALLOWED_ROLES_PER_ACTOR[user?.role || ''] || ['host'];
+    const allowedRoles = ALLOWED_ROLES_PER_ACTOR[actorRole] || ALLOWED_ROLES_PER_ACTOR[user?.role || ''] || [];
     const visibleRoleTabs = ROLE_HIERARCHY.filter(r => allowedRoles.includes(r));
 
     const [employees, setEmployees] = useState<any[]>([]);
