@@ -55,6 +55,8 @@ export default function TestFakeIdManagementPage() {
   const [formBio, setFormBio] = useState('');
   const [formCoins, setFormCoins] = useState('10000');
   const [formDiamonds, setFormDiamonds] = useState('1000');
+  const [formCustomUserId, setFormCustomUserId] = useState('');
+  const [formCustomRoomId, setFormCustomRoomId] = useState('');
   const [creating, setCreating] = useState(false);
 
   // Edit Modal
@@ -113,13 +115,21 @@ export default function TestFakeIdManagementPage() {
         bio: formBio.trim(),
         coins: Number(formCoins) || 0,
         diamonds: Number(formDiamonds) || 0,
+        ...(formCustomUserId.trim() ? { customUserId: Number(formCustomUserId.trim()) } : {}),
+        ...(formCustomRoomId.trim() ? { customRoomId: formCustomRoomId.trim() } : {}),
       });
 
       if (res?.success) {
-        toast.success(res.message || `${createType === 'test' ? 'Test' : 'Fake'} ID created successfully!`);
+        const createdRoomId = res?.data?.roomId || res?.data?.user?.roomId;
+        toast.success(
+          res.message ||
+            `${createType === 'test' ? 'Test' : 'Fake'} ID created successfully${createdRoomId ? ` (Room ID: #${createdRoomId})` : ''}!`
+        );
         setShowCreateModal(false);
         setFormName('');
         setFormPhone('');
+        setFormCustomUserId('');
+        setFormCustomRoomId('');
         fetchUsers();
       } else {
         toast.error(res?.message || 'Failed to create ID');
@@ -515,6 +525,29 @@ export default function TestFakeIdManagementPage() {
                     type="number"
                     value={formCoins}
                     onChange={(e) => setFormCoins(e.target.value)}
+                    className="bg-neutral-950 border-neutral-800 text-white"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs text-neutral-400 font-medium block mb-1">Custom User ID (Optional)</label>
+                  <Input
+                    type="number"
+                    value={formCustomUserId}
+                    onChange={(e) => setFormCustomUserId(e.target.value)}
+                    placeholder="Auto if blank"
+                    className="bg-neutral-950 border-neutral-800 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs text-neutral-400 font-medium block mb-1">Custom Room ID (Optional)</label>
+                  <Input
+                    type="text"
+                    value={formCustomRoomId}
+                    onChange={(e) => setFormCustomRoomId(e.target.value)}
+                    placeholder="e.g. 123456789"
                     className="bg-neutral-950 border-neutral-800 text-white"
                   />
                 </div>
