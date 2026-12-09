@@ -31,8 +31,8 @@ export default function CustomRoomIdCreatorPage() {
 
   const handleCheckAvailability = async () => {
     const clean = roomId.trim();
-    if (!/^\d{9}$/.test(clean)) {
-      setCheckResult({ available: false, message: 'Room ID must contain exactly 9 numeric digits.' });
+    if (!/^\d{1,15}$/.test(clean)) {
+      setCheckResult({ available: false, message: 'Room ID must contain 1 to 15 numeric digits.' });
       return;
     }
 
@@ -58,8 +58,8 @@ export default function CustomRoomIdCreatorPage() {
     e.preventDefault();
     const cleanRoomId = roomId.trim();
 
-    if (!/^\d{9}$/.test(cleanRoomId)) {
-      toast.error('Validation Error: Room ID must contain exactly 9 digits.');
+    if (!/^\d{1,15}$/.test(cleanRoomId)) {
+      toast.error('Validation Error: Room ID must contain 1 to 15 digits.');
       return;
     }
 
@@ -104,13 +104,13 @@ export default function CustomRoomIdCreatorPage() {
         </Link>
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
-            Assign Custom 9-Digit Room ID
+            Assign Custom Room ID
             <Badge variant="outline" className="border-amber-500/30 text-amber-400 bg-amber-500/10 text-xs">
               Owner Exclusive
             </Badge>
           </h1>
           <p className="text-sm text-neutral-400">
-            Reserve and allocate prestigious or customized 9-digit Room IDs. Automatic sequence skips reserved custom numbers.
+            Reserve and allocate prestigious or customized Room IDs of any length (1 to 15 digits). Automatic sequence skips reserved custom numbers.
           </p>
         </div>
       </div>
@@ -123,7 +123,7 @@ export default function CustomRoomIdCreatorPage() {
             Custom Room ID Configuration
           </CardTitle>
           <CardDescription className="text-xs text-neutral-400">
-            Must contain exactly 9 numeric digits (e.g. 100008888, 111222333, 999999999).
+            Enter 1 to 15 numeric digits (e.g. 1, 12, 777, 100008888, 999999999).
           </CardDescription>
         </CardHeader>
         <CardContent className="p-6">
@@ -131,22 +131,22 @@ export default function CustomRoomIdCreatorPage() {
             {/* ID Check Section */}
             <div className="p-4 rounded-xl bg-neutral-950 border border-neutral-800 space-y-3">
               <label className="text-sm font-semibold text-white block">
-                Target 9-Digit Custom Room ID *
+                Target Custom Room ID *
               </label>
               <div className="flex flex-col sm:flex-row gap-3">
                 <div className="relative flex-1">
                   <Input
-                    placeholder="Enter 9-digit Room ID (e.g. 100007777)"
+                    placeholder="Enter Custom Room ID (e.g. 1, 12, 777, 100007777)"
                     value={roomId}
                     onChange={(e) => {
-                      setRoomId(e.target.value.replace(/\D/g, '').slice(0, 9));
+                      setRoomId(e.target.value.replace(/\D/g, '').slice(0, 15));
                       setCheckResult(null);
                     }}
-                    maxLength={9}
+                    maxLength={15}
                     className="font-mono text-base tracking-wider bg-neutral-900 border-neutral-700 text-amber-300"
                   />
                   <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-neutral-500 font-mono">
-                    {roomId.length}/9
+                    {roomId.length}/15
                   </span>
                 </div>
                 <Button
