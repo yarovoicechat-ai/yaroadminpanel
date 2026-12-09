@@ -542,12 +542,13 @@ export default function TestFakeIdManagementPage() {
                   />
                 </div>
                 <div>
-                  <label className="text-xs text-neutral-400 font-medium block mb-1">Custom Room ID (Optional)</label>
+                  <label className="text-xs text-neutral-400 font-medium block mb-1">Custom Room ID (Optional · Any digits)</label>
                   <Input
                     type="text"
+                    inputMode="numeric"
                     value={formCustomRoomId}
-                    onChange={(e) => setFormCustomRoomId(e.target.value)}
-                    placeholder="e.g. 123456789"
+                    onChange={(e) => setFormCustomRoomId(e.target.value.replace(/\D/g, ''))}
+                    placeholder="e.g. 1, 12, 777, 123456789"
                     className="bg-neutral-950 border-neutral-800 text-white"
                   />
                 </div>

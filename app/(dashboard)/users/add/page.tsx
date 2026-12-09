@@ -402,12 +402,13 @@ export default function AddUserPage() {
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-sm font-semibold text-slate-300">Custom Room ID (Optional · 9 digits)</label>
+                                <label className="text-sm font-semibold text-slate-300">Custom Room ID (Optional · Any digits)</label>
                                 <Input
-                                    type="number"
-                                    placeholder="e.g. 123456789 (assigns personal room directly)"
+                                    type="text"
+                                    inputMode="numeric"
+                                    placeholder="e.g. 7, 12, 777 or 123456789"
                                     value={customRoomId}
-                                    onChange={(e) => setCustomRoomId(e.target.value)}
+                                    onChange={(e) => setCustomRoomId(e.target.value.replace(/\D/g, ''))}
                                 />
                             </div>
 
