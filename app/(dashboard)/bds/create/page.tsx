@@ -8,10 +8,12 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiClient } from '@/lib/apiClient';
+import { YaroIdField } from '@/components/role-create/YaroIdField';
 
 export default function CreateBdPage() {
     const router = useRouter();
     const [loading, setLoading] = useState(false);
+    const [yaroIdVerified, setYaroIdVerified] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
 
     const [name, setName] = useState('');
@@ -35,6 +37,10 @@ export default function CreateBdPage() {
         e.preventDefault();
         if (!name || !email || !mobile || !meethiChatId.trim()) {
             toast.error('Please fill all required fields: Name, Email, Mobile, and Yaro User ID');
+            return;
+        }
+        if (!yaroIdVerified) {
+            toast.error('Please click "Check ID" to verify Yaro ID before submitting.');
             return;
         }
 
@@ -120,17 +126,15 @@ export default function CreateBdPage() {
                             />
                         </div>
 
-                        <div>
-                            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                                Yaro User ID (Mandatory) *
-                            </label>
-                            <input
-                                type="text"
-                                required
+                        <div className="sm:col-span-2">
+                            <YaroIdField
+                                variant="dashboard"
                                 value={meethiChatId}
-                                onChange={(e) => setMeethiChatId(e.target.value)}
-                                placeholder="e.g. 100021"
-                                className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                                accentFocusClass="focus:ring-blue-500"
+                                onChange={(val, state) => {
+                                    setMeethiChatId(val);
+                                    setYaroIdVerified(Boolean(state?.isVerified));
+                                }}
                             />
                         </div>
 
@@ -303,11 +307,11 @@ export default function CreateBdPage() {
                     </button>
                     <button
                         type="submit"
-                        disabled={loading}
-                        className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-lg shadow-blue-500/25 transition disabled:opacity-50"
+                        disabled={loading || !yaroIdVerified}
+                        className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-lg shadow-blue-500/25 transition disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         <CheckCircle2 className="w-4 h-4" />
-                        {loading ? 'Submitting...' : 'Create BD'}
+                        {loading ? 'Submitting...' : !yaroIdVerified ? 'Check Yaro ID to Submit' : 'Create BD'}
                     </button>
                 </div>
             </form>

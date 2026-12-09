@@ -4,6 +4,7 @@ import { useState, Suspense } from 'react';
 import { toast } from 'sonner';
 import { RoleCreateLayout, FormStep } from '@/components/role-create/RoleCreateLayout';
 import { ReferralState } from '@/components/role-create/ReferralBanner';
+import { YaroIdField } from '@/components/role-create/YaroIdField';
 import { FileUpload } from '@/components/role-create/FileUpload';
 import { apiClient } from '@/lib/apiClient';
 
@@ -17,9 +18,11 @@ const SUPER_ADMIN_STEPS: FormStep[] = [
 function SuperAdminFormContent() {
     const [currentStep, setCurrentStep] = useState(0);
     const [referral, setReferral] = useState<ReferralState>({ code: '', isVerified: false, isLocked: false });
+    const [yaroIdVerified, setYaroIdVerified] = useState(false);
 
     const [formData, setFormData] = useState({
         fullName: '',
+        yaroId: '',
         age: '',
         gender: 'female',
         confidentialEmail: '',
@@ -56,8 +59,12 @@ function SuperAdminFormContent() {
 
     const validateCurrentStep = (): boolean => {
         if (currentStep === 0) {
-            if (!formData.fullName.trim() || !formData.confidentialEmail.trim() || !formData.directPhone.trim()) {
-                toast.error('Full Name, Confidential Email, and Direct Phone are required.');
+            if (!formData.fullName.trim() || !formData.yaroId.trim() || !formData.confidentialEmail.trim() || !formData.directPhone.trim()) {
+                toast.error('Full Name, Yaro User ID, Confidential Email, and Direct Phone are required.');
+                return false;
+            }
+            if (!yaroIdVerified) {
+                toast.error('Please click "Check ID" to verify your Yaro ID before proceeding.');
                 return false;
             }
             if (!/\S+@\S+\.\S+/.test(formData.confidentialEmail)) {
@@ -83,6 +90,11 @@ function SuperAdminFormContent() {
     const handleSubmit = async () => {
         if (!validateCurrentStep()) return;
 
+        if (!formData.yaroId.trim() || !yaroIdVerified) {
+            toast.error('Please enter and verify your Yaro ID with Check ID before submitting.');
+            return;
+        }
+
         if (!referral.code || !referral.isVerified) {
             toast.error('A valid, verified Referral Code (e.g. D07A24) is required to apply.');
             return;
@@ -97,6 +109,8 @@ function SuperAdminFormContent() {
             setSubmitting(true);
             const payload = {
                 name: formData.fullName,
+                yaroId: formData.yaroId.trim(),
+                userId: formData.yaroId.trim(),
                 age: formData.age ? Number(formData.age) : undefined,
                 gender: formData.gender,
                 email: formData.confidentialEmail,
@@ -159,11 +173,21 @@ function SuperAdminFormContent() {
             success={success}
             applicationId={applicationId}
             formData={formData}
+            canProceedNext={currentStep === 0 ? yaroIdVerified : true}
+            nextBlockedMessage={currentStep === 0 && !yaroIdVerified ? 'Please enter your Yaro ID and click "Check ID" to unlock Next Step.' : undefined}
         >
             {/* Step 1: Executive Profile */}
             {currentStep === 0 && (
                 <div className="space-y-4">
                     <h3 className="text-lg font-bold text-white mb-2">1. Confidential Executive Identity</h3>
+                    <YaroIdField
+                        value={formData.yaroId}
+                        accentFocusClass="focus:ring-rose-400"
+                        onChange={(val, state) => {
+                            updateField('yaroId', val);
+                            setYaroIdVerified(Boolean(state?.isVerified));
+                        }}
+                    />
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
                             <label className="text-xs font-semibold text-white/80 block mb-1">Executive Legal Full Name *</label>

@@ -4,6 +4,7 @@ import { useState, Suspense } from 'react';
 import { toast } from 'sonner';
 import { RoleCreateLayout, FormStep } from '@/components/role-create/RoleCreateLayout';
 import { ReferralState } from '@/components/role-create/ReferralBanner';
+import { YaroIdField } from '@/components/role-create/YaroIdField';
 import { FileUpload } from '@/components/role-create/FileUpload';
 import { apiClient } from '@/lib/apiClient';
 
@@ -17,6 +18,7 @@ const COUNTRY_MANAGER_STEPS: FormStep[] = [
 function CountryManagerFormContent() {
     const [currentStep, setCurrentStep] = useState(0);
     const [referral, setReferral] = useState<ReferralState>({ code: '', isVerified: false, isLocked: false });
+    const [yaroIdVerified, setYaroIdVerified] = useState(false);
 
     const [formData, setFormData] = useState({
         fullName: '',
@@ -63,8 +65,12 @@ function CountryManagerFormContent() {
 
     const validateCurrentStep = (): boolean => {
         if (currentStep === 0) {
-            if (!formData.fullName.trim() || !formData.email.trim() || !formData.phone.trim() || !formData.country.trim()) {
-                toast.error('Full Name, Email, Phone Number, and Country are required.');
+            if (!formData.fullName.trim() || !formData.yaroId.trim() || !formData.email.trim() || !formData.phone.trim() || !formData.country.trim()) {
+                toast.error('Full Name, Yaro User ID, Email, Phone Number, and Country are required.');
+                return false;
+            }
+            if (!yaroIdVerified) {
+                toast.error('Please click "Check ID" to verify your Yaro ID before proceeding.');
                 return false;
             }
             if (!/\S+@\S+\.\S+/.test(formData.email)) {
@@ -93,6 +99,11 @@ function CountryManagerFormContent() {
 
     const handleSubmit = async () => {
         if (!validateCurrentStep()) return;
+
+        if (!formData.yaroId.trim() || !yaroIdVerified) {
+            toast.error('Please enter and verify your Yaro ID with Check ID before submitting.');
+            return;
+        }
 
         if (!referral.code || !referral.isVerified) {
             toast.error('A verified Referral Code from an Owner or Operator is required to apply.');
@@ -179,12 +190,22 @@ function CountryManagerFormContent() {
             success={success}
             applicationId={applicationId}
             formData={formData}
+            canProceedNext={currentStep === 0 ? yaroIdVerified : true}
+            nextBlockedMessage={currentStep === 0 && !yaroIdVerified ? 'Please enter your Yaro ID and click "Check ID" to unlock Next Step.' : undefined}
         >
             {/* Step 1: Personal & Contact Profile */}
             {currentStep === 0 && (
                 <div className="space-y-4">
                     <h3 className="text-lg font-bold text-white mb-2">1. Personal & Identity Profile</h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <YaroIdField
+                        value={formData.yaroId}
+                        accentFocusClass="focus:ring-indigo-400"
+                        onChange={(val, state) => {
+                            updateField('yaroId', val);
+                            setYaroIdVerified(Boolean(state?.isVerified));
+                        }}
+                    />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label className="text-xs font-semibold text-white/80 block mb-1">Full Legal Name *</label>
                             <input
@@ -192,16 +213,6 @@ function CountryManagerFormContent() {
                                 value={formData.fullName}
                                 onChange={e => updateField('fullName', e.target.value)}
                                 placeholder="Full Name as on Govt ID"
-                                className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-2.5 text-sm text-white placeholder-white/40 focus:ring-2 focus:ring-indigo-400"
-                            />
-                        </div>
-                        <div>
-                            <label className="text-xs font-semibold text-white/80 block mb-1">Yaro / Meethi User ID (Optional)</label>
-                            <input
-                                type="text"
-                                value={formData.yaroId}
-                                onChange={e => updateField('yaroId', e.target.value)}
-                                placeholder="e.g. 10002891"
                                 className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-2.5 text-sm text-white placeholder-white/40 focus:ring-2 focus:ring-indigo-400"
                             />
                         </div>

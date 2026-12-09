@@ -4,6 +4,7 @@ import { useState, Suspense } from 'react';
 import { toast } from 'sonner';
 import { RoleCreateLayout, FormStep } from '@/components/role-create/RoleCreateLayout';
 import { ReferralState } from '@/components/role-create/ReferralBanner';
+import { YaroIdField } from '@/components/role-create/YaroIdField';
 import { FileUpload } from '@/components/role-create/FileUpload';
 import { apiClient } from '@/lib/apiClient';
 
@@ -17,6 +18,7 @@ const BD_STEPS: FormStep[] = [
 function BdFormContent() {
     const [currentStep, setCurrentStep] = useState(0);
     const [referral, setReferral] = useState<ReferralState>({ code: '', isVerified: false, isLocked: false });
+    const [yaroIdVerified, setYaroIdVerified] = useState(false);
 
     const [formData, setFormData] = useState({
         fullName: '',
@@ -63,6 +65,10 @@ function BdFormContent() {
                 toast.error('Please fill in Full Name, Yaro User ID, Email, Phone, and City.');
                 return false;
             }
+            if (!yaroIdVerified) {
+                toast.error('Please click "Check ID" to verify your Yaro ID before proceeding.');
+                return false;
+            }
             if (!/\S+@\S+\.\S+/.test(formData.email)) {
                 toast.error('Please enter a valid email address.');
                 return false;
@@ -85,6 +91,11 @@ function BdFormContent() {
 
     const handleSubmit = async () => {
         if (!validateCurrentStep()) return;
+
+        if (!formData.yaroId.trim() || !yaroIdVerified) {
+            toast.error('Please enter and verify your Yaro ID with Check ID before submitting.');
+            return;
+        }
 
         if (!referral.code || !referral.isVerified) {
             toast.error('A valid, verified Referral Code from a BD Leader / Senior is required to apply.');
@@ -165,6 +176,8 @@ function BdFormContent() {
             success={success}
             applicationId={applicationId}
             formData={formData}
+            canProceedNext={currentStep === 0 ? yaroIdVerified : true}
+            nextBlockedMessage={currentStep === 0 && !yaroIdVerified ? 'Please enter your Yaro ID and click "Check ID" to unlock Next Step.' : undefined}
         >
             {/* Step 1: Personal Profile */}
             {currentStep === 0 && (
@@ -214,17 +227,15 @@ function BdFormContent() {
                                 className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-2.5 text-sm text-white placeholder-white/40 focus:ring-2 focus:ring-blue-400"
                             />
                         </div>
-                        <div>
-                            <label className="text-xs font-semibold text-white/80 block mb-1">Yaro User ID *</label>
-                            <input
-                                type="text"
-                                required
+                        <div className="sm:col-span-3">
+                            <YaroIdField
                                 value={formData.yaroId}
-                                onChange={e => updateField('yaroId', e.target.value)}
-                                placeholder="e.g. 100021"
-                                className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-2.5 text-sm text-white placeholder-white/40 focus:ring-2 focus:ring-blue-400"
+                                accentFocusClass="focus:ring-blue-400"
+                                onChange={(val, state) => {
+                                    updateField('yaroId', val);
+                                    setYaroIdVerified(Boolean(state?.isVerified));
+                                }}
                             />
-                            <p className="text-[11px] text-white/60 mt-1">Yaro App User ID is mandatory.</p>
                         </div>
                     </div>
 

@@ -8,10 +8,12 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiClient } from '@/lib/apiClient';
+import { YaroIdField } from '@/components/role-create/YaroIdField';
 
 export default function AddCustomerSupportPage() {
     const router = useRouter();
     const [loading, setLoading] = useState(false);
+    const [yaroIdVerified, setYaroIdVerified] = useState(false);
 
     const [name, setName] = useState('');
     const [meethiChatId, setMeethiChatId] = useState('');
@@ -28,8 +30,12 @@ export default function AddCustomerSupportPage() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!name || !email || !mobile) {
-            toast.error('Please fill all required fields: Name, Email, Mobile');
+        if (!name || !email || !mobile || !meethiChatId.trim()) {
+            toast.error('Please fill all required fields: Name, Yaro User ID, Email, Mobile');
+            return;
+        }
+        if (!yaroIdVerified) {
+            toast.error('Please click "Check ID" to verify Yaro ID before submitting.');
             return;
         }
 
@@ -43,7 +49,9 @@ export default function AddCustomerSupportPage() {
                     phoneNumber: mobile,
                     gender,
                     age: Number(age),
-                    meethiChatId: meethiChatId || `MC_CS_${Math.floor(10000 + Math.random() * 90000)}`,
+                    yaroId: meethiChatId.trim(),
+                    userId: meethiChatId.trim(),
+                    meethiChatId: meethiChatId.trim(),
                     username: username || name.toLowerCase().replace(/\s+/g, '_'),
                     shiftTiming,
                     supportLevel: Number(supportLevel),
@@ -104,9 +112,16 @@ export default function AddCustomerSupportPage() {
                             </div>
                         </div>
 
-                        <div>
-                            <label className="block text-slate-700 dark:text-slate-300 mb-1">Meethi Chat ID</label>
-                            <input type="text" value={meethiChatId} onChange={(e) => setMeethiChatId(e.target.value)} placeholder="MC-661902" className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs focus:outline-none font-mono" />
+                        <div className="sm:col-span-2">
+                            <YaroIdField
+                                variant="dashboard"
+                                value={meethiChatId}
+                                accentFocusClass="focus:ring-cyan-500/30"
+                                onChange={(val, state) => {
+                                    setMeethiChatId(val);
+                                    setYaroIdVerified(Boolean(state?.isVerified));
+                                }}
+                            />
                         </div>
 
                         <div>
@@ -163,9 +178,9 @@ export default function AddCustomerSupportPage() {
 
                     <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
                         <button type="button" onClick={() => router.back()} className="px-5 py-2.5 rounded-xl border text-xs font-bold">Cancel</button>
-                        <button type="submit" disabled={loading} className="px-6 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-xs flex items-center gap-2 shadow-md shadow-cyan-500/20 disabled:opacity-50">
+                        <button type="submit" disabled={loading || !yaroIdVerified} className="px-6 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-xs flex items-center gap-2 shadow-md shadow-cyan-500/20 disabled:opacity-50 disabled:cursor-not-allowed">
                             {loading ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                            <span>Register CS Executive</span>
+                            <span>{!yaroIdVerified ? 'Check Yaro ID to Submit' : 'Register CS Executive'}</span>
                         </button>
                     </div>
                 </form>

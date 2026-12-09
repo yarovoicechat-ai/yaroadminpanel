@@ -4,6 +4,7 @@ import { useState, Suspense } from 'react';
 import { toast } from 'sonner';
 import { RoleCreateLayout, FormStep } from '@/components/role-create/RoleCreateLayout';
 import { ReferralState } from '@/components/role-create/ReferralBanner';
+import { YaroIdField } from '@/components/role-create/YaroIdField';
 import { FileUpload } from '@/components/role-create/FileUpload';
 import { apiClient } from '@/lib/apiClient';
 
@@ -17,9 +18,11 @@ const SELLER_STEPS: FormStep[] = [
 function SellerFormContent() {
     const [currentStep, setCurrentStep] = useState(0);
     const [referral, setReferral] = useState<ReferralState>({ code: '', isVerified: false, isLocked: false });
+    const [yaroIdVerified, setYaroIdVerified] = useState(false);
 
     const [formData, setFormData] = useState({
         fullName: '',
+        yaroId: '',
         age: '',
         gender: 'female',
         email: '',
@@ -55,8 +58,12 @@ function SellerFormContent() {
 
     const validateCurrentStep = (): boolean => {
         if (currentStep === 0) {
-            if (!formData.fullName.trim() || !formData.email.trim() || !formData.phone.trim()) {
-                toast.error('Full Name, Email, and Phone Number are required.');
+            if (!formData.fullName.trim() || !formData.yaroId.trim() || !formData.email.trim() || !formData.phone.trim()) {
+                toast.error('Full Name, Yaro User ID, Email, and Phone Number are required.');
+                return false;
+            }
+            if (!yaroIdVerified) {
+                toast.error('Please click "Check ID" to verify your Yaro ID before proceeding.');
                 return false;
             }
             if (!/\S+@\S+\.\S+/.test(formData.email)) {
@@ -82,6 +89,11 @@ function SellerFormContent() {
     const handleSubmit = async () => {
         if (!validateCurrentStep()) return;
 
+        if (!formData.yaroId.trim() || !yaroIdVerified) {
+            toast.error('Please enter and verify your Yaro ID with Check ID before submitting.');
+            return;
+        }
+
         if (!referral.code || !referral.isVerified) {
             toast.error('A valid, verified Referral Code (e.g. D07A24) is required to apply.');
             return;
@@ -96,6 +108,8 @@ function SellerFormContent() {
             setSubmitting(true);
             const payload = {
                 name: formData.fullName,
+                yaroId: formData.yaroId.trim(),
+                userId: formData.yaroId.trim(),
                 age: formData.age ? Number(formData.age) : undefined,
                 gender: formData.gender,
                 email: formData.email,
@@ -155,11 +169,21 @@ function SellerFormContent() {
             success={success}
             applicationId={applicationId}
             formData={formData}
+            canProceedNext={currentStep === 0 ? yaroIdVerified : true}
+            nextBlockedMessage={currentStep === 0 && !yaroIdVerified ? 'Please enter your Yaro ID and click "Check ID" to unlock Next Step.' : undefined}
         >
             {/* Step 1: Merchant Profile */}
             {currentStep === 0 && (
                 <div className="space-y-4">
                     <h3 className="text-lg font-bold text-white mb-2">1. Merchant Identity & Contact</h3>
+                    <YaroIdField
+                        value={formData.yaroId}
+                        accentFocusClass="focus:ring-amber-400"
+                        onChange={(val, state) => {
+                            updateField('yaroId', val);
+                            setYaroIdVerified(Boolean(state?.isVerified));
+                        }}
+                    />
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
                             <label className="text-xs font-semibold text-white/80 block mb-1">Merchant / Owner Full Name *</label>

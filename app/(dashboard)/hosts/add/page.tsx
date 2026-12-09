@@ -6,10 +6,12 @@ import { toast } from 'sonner';
 import { Video, ArrowLeft, Award, User, Mail, Phone, MapPin, Lock } from 'lucide-react';
 import Link from 'next/link';
 import { apiClient } from '@/lib/apiClient';
+import { YaroIdField } from '@/components/role-create/YaroIdField';
 
 export default function AddHostPage() {
     const router = useRouter();
     const [loading, setLoading] = useState(false);
+    const [yaroIdVerified, setYaroIdVerified] = useState(false);
 
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
@@ -29,6 +31,10 @@ export default function AddHostPage() {
         e.preventDefault();
         if (!name || !email || !mobile || !mithiId.trim()) {
             toast.error('Please fill required fields: Name, Email, Mobile, and Yaro User ID');
+            return;
+        }
+        if (!yaroIdVerified) {
+            toast.error('Please click "Check ID" to verify Yaro ID before submitting.');
             return;
         }
 
@@ -127,9 +133,16 @@ export default function AddHostPage() {
                             <label className={labelClass}>Date of Birth</label>
                             <input type="date" value={dob} onChange={e => setDob(e.target.value)} className={inputClass} />
                         </div>
-                        <div>
-                            <label className={labelClass}>Yaro User ID (Mandatory) *</label>
-                            <input type="text" required value={mithiId} onChange={e => setMithiId(e.target.value)} placeholder="e.g. 100021" className={inputClass} />
+                        <div className="sm:col-span-2">
+                            <YaroIdField
+                                variant="dashboard"
+                                value={mithiId}
+                                accentFocusClass="focus:ring-pink-500"
+                                onChange={(val, state) => {
+                                    setMithiId(val);
+                                    setYaroIdVerified(Boolean(state?.isVerified));
+                                }}
+                            />
                         </div>
                     </div>
                 </div>
@@ -200,11 +213,11 @@ export default function AddHostPage() {
                     </Link>
                     <button
                         type="submit"
-                        disabled={loading}
-                        className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-pink-500 hover:bg-pink-600 text-white font-bold text-xs transition-all shadow-md shadow-pink-500/20 disabled:opacity-50"
+                        disabled={loading || !yaroIdVerified}
+                        className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-pink-500 hover:bg-pink-600 text-white font-bold text-xs transition-all shadow-md shadow-pink-500/20 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         <Video className="w-4 h-4" />
-                        {loading ? 'Registering Host...' : 'Register Host'}
+                        {loading ? 'Registering Host...' : !yaroIdVerified ? 'Check Yaro ID to Submit' : 'Register Host'}
                     </button>
                 </div>
             </form>

@@ -1,5 +1,6 @@
 export interface ApplicationFormData {
     // Personal Information
+    yaroId?: string;
     fullName: string;
     emailAddress: string;
     mobileNumber: string;

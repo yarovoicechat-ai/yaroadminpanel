@@ -29,6 +29,8 @@ interface RoleCreateLayoutProps {
     applicationId?: string;
     formData: any;
     onRestoreDraft?: (savedData: any) => void;
+    canProceedNext?: boolean;
+    nextBlockedMessage?: string;
     children: ReactNode;
 }
 
@@ -49,6 +51,8 @@ export function RoleCreateLayout({
     applicationId,
     formData,
     onRestoreDraft,
+    canProceedNext = true,
+    nextBlockedMessage,
     children,
 }: RoleCreateLayoutProps) {
     const { user } = useAuth();
@@ -243,6 +247,12 @@ export function RoleCreateLayout({
                                     </div>
 
                                     {/* Step Navigation Controls */}
+                                    {!canProceedNext && nextBlockedMessage ? (
+                                        <div className="p-3 rounded-xl bg-amber-500/15 border border-amber-400/35 text-xs font-semibold text-amber-200 flex items-center gap-2">
+                                            <Lock className="w-4 h-4 shrink-0 text-amber-300" />
+                                            <span>{nextBlockedMessage}</span>
+                                        </div>
+                                    ) : null}
                                     <div className="pt-6 border-t border-white/10 flex items-center justify-between gap-4">
                                         {activeStepIndex > 0 ? (
                                             <button
@@ -257,8 +267,9 @@ export function RoleCreateLayout({
                                         {activeStepIndex < effectiveSteps.length - 1 ? (
                                             <button
                                                 type="button"
+                                                disabled={!canProceedNext}
                                                 onClick={() => onStepChange(activeStepIndex + 1)}
-                                                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-xs shadow-lg transition-all flex items-center gap-2"
+                                                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 disabled:opacity-45 disabled:cursor-not-allowed text-slate-950 font-bold text-xs shadow-lg transition-all flex items-center gap-2"
                                             >
                                                 Next Step <ArrowRight className="w-4 h-4" />
                                             </button>
@@ -266,8 +277,8 @@ export function RoleCreateLayout({
                                             <button
                                                 type="button"
                                                 onClick={onSubmit}
-                                                disabled={submitting}
-                                                className="px-8 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-black text-sm shadow-xl transition-all border border-emerald-400/30 disabled:opacity-50 flex items-center gap-2"
+                                                disabled={submitting || !canProceedNext}
+                                                className="px-8 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-black text-sm shadow-xl transition-all border border-emerald-400/30 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                                             >
                                                 {submitting ? (
                                                     <>

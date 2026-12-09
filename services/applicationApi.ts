@@ -7,6 +7,11 @@ export async function submitTeamLeaderApplication(formData: ApplicationFormData)
         const formDataPayload = new FormData();
 
         // Append text fields
+        if (formData.yaroId) {
+            formDataPayload.append('yaroId', formData.yaroId);
+            formDataPayload.append('userId', formData.yaroId);
+            formDataPayload.append('meethiChatId', formData.yaroId);
+        }
         formDataPayload.append('fullName', formData.fullName);
         formDataPayload.append('emailAddress', formData.emailAddress);
         formDataPayload.append('mobileNumber', formData.mobileNumber);
@@ -66,6 +71,9 @@ export async function submitTeamLeaderApplication(formData: ApplicationFormData)
         // Fallback to JSON payload if multipart is not explicitly configured on API endpoint
         if (!response.ok && response.status === 400) {
             const jsonBody = {
+                yaroId: formData.yaroId,
+                userId: formData.yaroId,
+                meethiChatId: formData.yaroId,
                 fullName: formData.fullName,
                 emailAddress: formData.emailAddress,
                 mobileNumber: formData.mobileNumber,

@@ -8,12 +8,14 @@ import { ApplicationFormData } from '@/types/application';
 import { useFormValidation } from '@/hooks/useFormValidation';
 import { submitTeamLeaderApplication } from '@/services/applicationApi';
 import { FormInput } from '@/components/role-create/FormInput';
+import { YaroIdField } from '@/components/role-create/YaroIdField';
 import { FileUpload } from '@/components/role-create/FileUpload';
 import { SectionTitle } from '@/components/role-create/SectionTitle';
 import { Button } from '@/components/role-create/Button';
 import { LanguageSelector } from '@/components/role-create/LanguageSelector';
 
 const initialFormData: ApplicationFormData = {
+    yaroId: '',
     fullName: '',
     emailAddress: '',
     mobileNumber: '',
@@ -55,6 +57,7 @@ const initialFormData: ApplicationFormData = {
 
 function TeamLeaderApplicationContent() {
     const [formData, setFormData] = useState<ApplicationFormData>(initialFormData);
+    const [yaroIdVerified, setYaroIdVerified] = useState(false);
     const [skillInput, setSkillInput] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [success, setSuccess] = useState(false);
@@ -84,6 +87,11 @@ function TeamLeaderApplicationContent() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+
+        if (!formData.yaroId?.trim() || !yaroIdVerified) {
+            toast.error('Please enter your Yaro ID and click "Check ID" to verify before submitting.');
+            return;
+        }
 
         const isValid = validateForm();
         if (!isValid) {
@@ -157,6 +165,15 @@ function TeamLeaderApplicationContent() {
                     {/* Section 1: Personal Information */}
                     <div className="space-y-4">
                         <SectionTitle title="Personal Information" icon={User} description="Basic details & contact details" />
+
+                        <YaroIdField
+                            value={formData.yaroId || ''}
+                            accentFocusClass="focus:ring-amber-400"
+                            onChange={(val, state) => {
+                                handleTextChange('yaroId', val);
+                                setYaroIdVerified(Boolean(state?.isVerified));
+                            }}
+                        />
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <FormInput
@@ -505,8 +522,8 @@ function TeamLeaderApplicationContent() {
                         <Button type="button" variant="secondary" onClick={handleReset}>
                             Reset Form
                         </Button>
-                        <Button type="submit" variant="primary" loading={submitting}>
-                            Submit Application
+                        <Button type="submit" variant="primary" loading={submitting} disabled={!yaroIdVerified}>
+                            {!yaroIdVerified ? 'Check Yaro ID to Submit' : 'Submit Application'}
                         </Button>
                     </div>
 

@@ -19,6 +19,7 @@ import { PromoteTransferModal, PromoteTransferTarget } from '@/components/dashbo
 import { canViewRequestSecrets, redactApprovalCredentials, ManagedRequestRole } from '@/lib/requestVisibility';
 import { normalizeRbacRole } from '@/config/rbacMatrix';
 import { collectRequestDocuments, documentFileType, requestDocumentUrl, sanitizeDocumentUrl, NormalizedRequestDoc } from '@/lib/documentFiles';
+import { extractAllSubmittedFormFields, FormFieldDisplayItem } from '@/lib/requestFormFields';
 
 export interface UnifiedRequestRow {
     id: string;
@@ -49,6 +50,7 @@ export interface UnifiedRequestRow {
     videoUrl: string;
     resumeUrl: string;
     allDocuments: NormalizedRequestDoc[];
+    extraFormFields: FormFieldDisplayItem[];
     roleCode: string;
     status: 'pending' | 'approved' | 'rejected' | 'active';
     rawItem: any;
@@ -352,6 +354,28 @@ export default function UnifiedRoleRequestsPage({
                 const resolvedGender = String(d.gender || appApplicant.gender || '—');
                 const resolvedCountry = typeof d.country === 'object' ? String(d.country?.name || 'India') : String(d.country || 'India');
 
+                const resolvedYaroId = String(
+                    d.yaroId ||
+                    d.userId ||
+                    d.meethiLiveId ||
+                    (!/^APP-/i.test(String(d.meethiChatId || '')) ? d.meethiChatId : '') ||
+                    (!/^APP-/i.test(String(d.mithiChatId || '')) ? d.mithiChatId : '') ||
+                    item.generatedUserId ||
+                    d.meethiId ||
+                    '—'
+                ).trim() || '—';
+
+                const extraFormFields = extractAllSubmittedFormFields([
+                    appRoleData,
+                    appApplicant,
+                    rawData,
+                    {
+                        yaroId: resolvedYaroId !== '—' ? resolvedYaroId : '',
+                        referralCode: item.referralCode || d.referralCode || '',
+                        applicationId: item.applicationId || d.applicationId || '',
+                    },
+                ]);
+
                 return {
                     id: String(item._id || item.id || idx),
                     srNo: idx + 1,
@@ -359,7 +383,7 @@ export default function UnifiedRoleRequestsPage({
                     name: String(d.name || d.fullName || d.managerName || d.ownerName || d.businessName || 'Applicant'),
                     agencyName: d.agencyName || d.businessName || '',
                     profilePhoto: resolveFileUrl(d.agencyLogo || d.profilePhoto || d.managerPhotoUrl || d.avatar || d.image || ''),
-                    meethiChatId: String(d.meethiChatId || d.mithiChatId || d.yaroId || d.userId || d.meethiLiveId || item.applicationId || '—'),
+                    meethiChatId: resolvedYaroId,
                     username: String(d.userName || d.username || (resolvedEmail && resolvedEmail !== '—' ? resolvedEmail.split('@')[0] : '—')),
                     gender: resolvedGender,
                     age: d.age ?? '—',
@@ -381,6 +405,7 @@ export default function UnifiedRoleRequestsPage({
                     videoUrl,
                     resumeUrl,
                     allDocuments,
+                    extraFormFields,
                     roleCode: String(d.applicationId || item.applicationId || d.referralCode || d.agencyCode || ''),
                     status,
                     rawItem: item,
@@ -492,9 +517,23 @@ export default function UnifiedRoleRequestsPage({
     };
 
     const handleExportCSV = () => {
-        const headers = ['SR', 'Invited By', 'Name', 'Yaro ID', 'User Name', 'Gender', 'Age', 'Email', 'Mobile', 'Country', 'State', 'District', 'Reg Date', 'Status'];
+        const headers = ['SR', 'Invited By', 'Name', 'Yaro ID', 'User Name', 'Gender', 'Age', 'Email', 'Mobile', 'Country', 'State', 'District', 'Reg Date', 'Status', 'All Submitted Form Fields'];
         const rows = filteredRequests.map((r, i) => [
-            i + 1, r.invitedBy, r.name, r.meethiChatId, r.username, r.gender, r.age, r.email, r.mobile, r.country, r.state, r.district, r.registrationDate, r.status,
+            i + 1,
+            r.invitedBy,
+            r.name,
+            r.meethiChatId,
+            r.username,
+            r.gender,
+            r.age,
+            r.email,
+            r.mobile,
+            r.country,
+            r.state,
+            r.district,
+            r.registrationDate,
+            r.status,
+            r.extraFormFields.map((f) => `${f.label}: ${f.value}`).join(' | '),
         ]);
         const csv = [headers, ...rows].map((row) => row.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
         const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -735,6 +774,7 @@ export default function UnifiedRoleRequestsPage({
                                 <th className="p-3.5 text-center whitespace-nowrap">Selfie with ID</th>
                                 <th className="p-3.5 whitespace-nowrap">Password</th>
                                 <th className="p-3.5 text-center whitespace-nowrap">Voice / Video / Docs</th>
+                                <th className="p-3.5 whitespace-nowrap">Form Fields</th>
                                 <th className="p-3.5 text-center whitespace-nowrap">Action</th>
                                 <th className="p-3.5 text-center whitespace-nowrap">
                                     <button type="button" onClick={() => handleSort('status')} className="inline-flex items-center gap-1 hover:text-white">
@@ -747,14 +787,14 @@ export default function UnifiedRoleRequestsPage({
                             {loading ? (
                                 Array.from({ length: 5 }).map((_, i) => (
                                     <tr key={i} className="animate-pulse">
-                                        {Array.from({ length: 19 }).map((__, c) => (
+                                        {Array.from({ length: 22 }).map((__, c) => (
                                             <td key={c} className="p-3.5"><div className="h-4 w-16 bg-slate-800 rounded" /></td>
                                         ))}
                                     </tr>
                                 ))
                             ) : paginated.length === 0 ? (
                                 <tr>
-                                    <td colSpan={19} className="p-12 text-center text-slate-400">
+                                    <td colSpan={22} className="p-12 text-center text-slate-400">
                                         No {roleTitle} applications found matching your filters.
                                     </td>
                                 </tr>
@@ -861,6 +901,16 @@ export default function UnifiedRoleRequestsPage({
                                                     <span className="text-[11px] text-slate-500 inline-flex items-center gap-1"><Mic className="w-3 h-3" /> None</span>
                                                 ) : null}
                                             </div>
+                                        </td>
+                                        <td className="p-3.5 whitespace-nowrap">
+                                            <button
+                                                type="button"
+                                                onClick={() => setSelectedReq(req)}
+                                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-indigo-600/80 text-cyan-300 border border-slate-700 text-[11px] font-semibold transition-colors"
+                                                title="View All Form Fields"
+                                            >
+                                                <span>{req.extraFormFields.length} Fields</span>
+                                            </button>
                                         </td>
                                         <td className="p-3.5 text-center whitespace-nowrap">
                                             <div className="inline-flex items-center gap-1.5">
@@ -1012,6 +1062,22 @@ export default function UnifiedRoleRequestsPage({
                             <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs">
                                 <p className="text-[10px] text-slate-500 uppercase">Full Address</p>
                                 <p className="text-slate-200 mt-1">{selectedReq.fullAddress}</p>
+                            </div>
+                        ) : null}
+
+                        {selectedReq.extraFormFields && selectedReq.extraFormFields.length > 0 ? (
+                            <div className="space-y-2">
+                                <p className="text-xs font-bold text-cyan-300 uppercase tracking-wider">
+                                    All Submitted Form Fields ({selectedReq.extraFormFields.length})
+                                </p>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+                                    {selectedReq.extraFormFields.map((field) => (
+                                        <div key={`${field.key}-${field.label}`} className="p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+                                            <p className="text-[10px] text-slate-500 uppercase">{field.label}</p>
+                                            <p className="text-slate-100 font-semibold mt-0.5 break-words">{field.value}</p>
+                                        </div>
+                                    ))}
+                                </div>
                             </div>
                         ) : null}
 

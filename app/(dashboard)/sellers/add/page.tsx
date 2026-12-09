@@ -6,12 +6,15 @@ import { toast } from 'sonner';
 import { ShieldAlert, ArrowLeft, Coins, Award, User, Mail, Phone, MapPin, Lock } from 'lucide-react';
 import Link from 'next/link';
 import { apiClient } from '@/lib/apiClient';
+import { YaroIdField } from '@/components/role-create/YaroIdField';
 
 export default function AddSellerPage() {
     const router = useRouter();
     const [loading, setLoading] = useState(false);
+    const [yaroIdVerified, setYaroIdVerified] = useState(false);
 
     const [name, setName] = useState('');
+    const [yaroId, setYaroId] = useState('');
     const [agencyName, setAgencyName] = useState('');
     const [email, setEmail] = useState('');
     const [mobile, setMobile] = useState('');
@@ -26,8 +29,12 @@ export default function AddSellerPage() {
 
     const handleAddSellerSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!name || !email || !mobile) {
-            toast.error('Please fill required fields: Name, Email, Mobile');
+        if (!name || !email || !mobile || !yaroId.trim()) {
+            toast.error('Please fill required fields: Name, Yaro User ID, Email, Mobile');
+            return;
+        }
+        if (!yaroIdVerified) {
+            toast.error('Please click "Check ID" to verify Yaro ID before submitting.');
             return;
         }
 
@@ -37,6 +44,9 @@ export default function AddSellerPage() {
                 requestType: 'Seller Request',
                 data: {
                     name,
+                    yaroId: yaroId.trim(),
+                    userId: yaroId.trim(),
+                    meethiChatId: yaroId.trim(),
                     agencyName: agencyName || name,
                     email,
                     phoneNumber: mobile,
@@ -107,6 +117,17 @@ export default function AddSellerPage() {
                         <User className="w-4 h-4" /> Seller Personal Details
                     </h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="sm:col-span-2">
+                            <YaroIdField
+                                variant="dashboard"
+                                value={yaroId}
+                                accentFocusClass="focus:ring-amber-500"
+                                onChange={(val, state) => {
+                                    setYaroId(val);
+                                    setYaroIdVerified(Boolean(state?.isVerified));
+                                }}
+                            />
+                        </div>
                         <div>
                             <label className={labelClass}>Full Name *</label>
                             <input type="text" required value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Ramesh Patel" className={inputClass} />
@@ -195,11 +216,11 @@ export default function AddSellerPage() {
                     </Link>
                     <button
                         type="submit"
-                        disabled={loading}
-                        className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs transition-all shadow-md shadow-amber-500/20 disabled:opacity-50"
+                        disabled={loading || !yaroIdVerified}
+                        className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs transition-all shadow-md shadow-amber-500/20 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         <Award className="w-4 h-4" />
-                        {loading ? 'Registering Seller...' : 'Register Coin Seller'}
+                        {loading ? 'Registering Seller...' : !yaroIdVerified ? 'Check Yaro ID to Submit' : 'Register Coin Seller'}
                     </button>
                 </div>
             </form>

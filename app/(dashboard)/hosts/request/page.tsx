@@ -19,6 +19,7 @@ import { DeleteRequestButton } from '@/components/requests/DeleteRequestButton';
 import { PromoteTransferModal, PromoteTransferTarget } from '@/components/dashboard/PromoteTransferModal';
 import { canViewRequestSecrets, redactApprovalCredentials } from '@/lib/requestVisibility';
 import { collectRequestDocuments, requestDocumentUrl, NormalizedRequestDoc } from '@/lib/documentFiles';
+import { extractAllSubmittedFormFields, FormFieldDisplayItem } from '@/lib/requestFormFields';
 
 // Types Definition
 export type HostStatusType = 'active' | 'inactive';
@@ -61,6 +62,7 @@ export interface HostRequestData {
     panCard: string;
     selfieWithIdCard: string;
     allDocuments?: NormalizedRequestDoc[];
+    extraFormFields?: FormFieldDisplayItem[];
     password?: string;
     voiceAudioUrl: string;
     voiceDuration: string; // e.g. "0:28"
@@ -265,7 +267,8 @@ export default function HostRequestsPage() {
                                 ...(rawItem?.applicant || {}),
                                 phoneNumber: rawItem?.applicant?.phone || rawItem?.roleData?.phone || '',
                                 mobile: rawItem?.applicant?.phone || rawItem?.roleData?.phone || '',
-                                meethiChatId: rawItem?.applicationId || '',
+                                yaroId: rawItem?.applicant?.yaroId || rawItem?.applicant?.userId || rawItem?.roleData?.yaroId || '',
+                                meethiChatId: rawItem?.applicant?.yaroId || rawItem?.applicant?.userId || rawItem?.roleData?.meethiChatId || rawItem?.applicationId || '',
                             },
                         }
                 );
@@ -287,13 +290,33 @@ export default function HostRequestsPage() {
                         ? (inviterCode && !inviterName.includes(inviterCode) ? `${inviterName} (${inviterCode})` : inviterName)
                         : (inviterCode || (item.createdByRole && !['user', 'public'].includes(String(item.createdByRole).toLowerCase()) ? item.createdByRole : 'Direct Application'));
 
+                    const resolvedYaroId = String(
+                        d.yaroId ||
+                        d.userId ||
+                        (!/^APP-/i.test(String(d.meethiChatId || '')) ? d.meethiChatId : '') ||
+                        (!/^APP-/i.test(String(d.mithiChatId || '')) ? d.mithiChatId : '') ||
+                        item.generatedUserId ||
+                        ''
+                    ).trim();
+
+                    const extraFormFields = extractAllSubmittedFormFields([
+                        item.roleData,
+                        item.applicant,
+                        d,
+                        {
+                            yaroId: resolvedYaroId,
+                            referralCode: item.referralCode || d.referralCode || '',
+                            applicationId: item.applicationId || d.applicationId || '',
+                        },
+                    ]);
+
                     return {
                         id: item._id || '',
                         srNo: idx + 1,
                         invitedBy: resolvedInvitedBy,
                         name: d.name || d.fullName || 'Host Applicant',
                         profilePhoto: d.profilePhoto || '',
-                        meethiChatId: d.meethiChatId || d.mithiChatId || '',
+                        meethiChatId: resolvedYaroId || '—',
                         username: d.username ? `@${String(d.username).replace('@','')}` : '',
                         gender: (d.gender as any) || 'Female',
                         age: d.age || 0,
@@ -326,6 +349,7 @@ export default function HostRequestsPage() {
                         status: item.status === 'approved' || item.status === 'active' ? 'active' : 'inactive',
                         hostCode: d.hostCode || d.specialCode || '',
                         agencyName: d.agencyName || d.agencyCode || 'Independent',
+                        extraFormFields,
                         timeline: item.timeline || [
                             { id: '1', title: 'Host Application Received', description: 'Application & Voice Audition uploaded', timestamp: item.createdAt || new Date().toISOString(), actor: 'System', type: 'submission' }
                         ]
@@ -1812,6 +1836,22 @@ export default function HostRequestsPage() {
                                                 </div>
                                             </div>
                                         </div>
+
+                                        {Array.isArray(selectedReq.extraFormFields) && selectedReq.extraFormFields.length > 0 ? (
+                                            <div className="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 space-y-3">
+                                                <h3 className="font-bold text-slate-900 dark:text-white uppercase tracking-wider text-[11px] text-blue-600 dark:text-blue-400">
+                                                    All Submitted Form Fields ({selectedReq.extraFormFields.length})
+                                                </h3>
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                    {selectedReq.extraFormFields.map((field) => (
+                                                        <div key={`${field.key}-${field.label}`} className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
+                                                            <p className="text-[10px] text-slate-400 uppercase">{field.label}</p>
+                                                            <p className="font-semibold text-slate-800 dark:text-slate-100 mt-0.5 break-words">{field.value}</p>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        ) : null}
                                     </div>
                                 )}
 

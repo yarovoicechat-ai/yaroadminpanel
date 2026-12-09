@@ -4,6 +4,7 @@ import { useState, Suspense } from 'react';
 import { toast } from 'sonner';
 import { RoleCreateLayout, FormStep } from '@/components/role-create/RoleCreateLayout';
 import { ReferralState } from '@/components/role-create/ReferralBanner';
+import { YaroIdField } from '@/components/role-create/YaroIdField';
 import { FileUpload } from '@/components/role-create/FileUpload';
 import { apiClient } from '@/lib/apiClient';
 
@@ -25,6 +26,7 @@ const AGENCY_STEPS: FormStep[] = [
 function AgencyFormContent() {
     const [currentStep, setCurrentStep] = useState(0);
     const [referral, setReferral] = useState<ReferralState>({ code: '', isVerified: false, isLocked: false });
+    const [yaroIdVerified, setYaroIdVerified] = useState(false);
 
     const [formData, setFormData] = useState({
         businessName: '',
@@ -67,6 +69,10 @@ function AgencyFormContent() {
 
     const validateCurrentStep = (): boolean => {
         if (currentStep === 0) {
+            if (!formData.meethiLiveId.trim() || !yaroIdVerified) {
+                toast.error('Please enter your Yaro User ID and click "Check ID" to verify before proceeding.');
+                return false;
+            }
             if (!formData.businessName.trim() || !formData.businessAddress.trim() || !formData.city.trim()) {
                 toast.error('Please enter Business Name, City, and Address.');
                 return false;
@@ -98,6 +104,11 @@ function AgencyFormContent() {
 
     const handleSubmit = async () => {
         if (!validateCurrentStep()) return;
+
+        if (!formData.meethiLiveId.trim() || !yaroIdVerified) {
+            toast.error('Please verify your Yaro ID with Check ID before submitting.');
+            return;
+        }
 
         if (!referral.code || !referral.isVerified) {
             toast.error('A valid, verified Referral Code (e.g. D07A24) is required to apply.');
@@ -179,11 +190,21 @@ function AgencyFormContent() {
             success={success}
             applicationId={applicationId}
             formData={formData}
+            canProceedNext={currentStep === 0 ? yaroIdVerified : true}
+            nextBlockedMessage={currentStep === 0 && !yaroIdVerified ? 'Please enter your Yaro ID and click "Check ID" to unlock Next Step.' : undefined}
         >
             {/* Step 1: Business Profile */}
             {currentStep === 0 && (
                 <div className="space-y-4">
                     <h3 className="text-lg font-bold text-white mb-2">1. Company & Business Details</h3>
+                    <YaroIdField
+                        value={formData.meethiLiveId}
+                        accentFocusClass="focus:ring-purple-400"
+                        onChange={(val, state) => {
+                            updateField('meethiLiveId', val);
+                            setYaroIdVerified(Boolean(state?.isVerified));
+                        }}
+                    />
                     <div>
                         <label className="text-xs font-semibold text-white/80 block mb-1">Agency / Business Name *</label>
                         <input
@@ -334,16 +355,14 @@ function AgencyFormContent() {
                         </div>
                     </div>
                     <div>
-                        <label className="text-xs font-semibold text-white/80 block mb-1">Yaro User ID *</label>
-                        <input
-                            type="text"
-                            required
+                        <YaroIdField
                             value={formData.meethiLiveId}
-                            onChange={e => updateField('meethiLiveId', e.target.value)}
-                            placeholder="e.g. 100021"
-                            className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-2.5 text-sm text-white placeholder-white/40 focus:ring-2 focus:ring-purple-400"
+                            accentFocusClass="focus:ring-purple-400"
+                            onChange={(val, state) => {
+                                updateField('meethiLiveId', val);
+                                setYaroIdVerified(Boolean(state?.isVerified));
+                            }}
                         />
-                        <p className="text-[11px] text-white/60 mt-1">Active Yaro App account ID is mandatory for Agency registration.</p>
                     </div>
                 </div>
             )}

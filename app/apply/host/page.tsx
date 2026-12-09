@@ -7,6 +7,7 @@ import { Lock } from 'lucide-react';
 import { FileUpload } from '@/components/role-create/FileUpload';
 import { Audio30SecRecorder } from '@/components/role-create/Audio30SecRecorder';
 import { ReferralBanner, ReferralState } from '@/components/role-create/ReferralBanner';
+import { YaroIdField } from '@/components/role-create/YaroIdField';
 import { apiClient } from '@/lib/apiClient';
 
 function HostFormContent() {
@@ -41,6 +42,7 @@ function HostFormContent() {
     const [form, setForm] = useState(initialFormState);
     const [submitting, setSubmitting] = useState(false);
     const [success, setSuccess] = useState(false);
+    const [yaroIdVerified, setYaroIdVerified] = useState(false);
 
     const [referralState, setReferralState] = useState<ReferralState | null>(null);
 
@@ -63,6 +65,11 @@ function HostFormContent() {
             : '';
         if (!verifiedReferralCode) {
             toast.error('A valid Referral Code is required to submit host application.');
+            return;
+        }
+
+        if (!form.meethiChatId.trim() || !yaroIdVerified) {
+            toast.error('Please enter your Yaro ID and click "Check ID" to verify before submitting.');
             return;
         }
 
@@ -266,16 +273,13 @@ function HostFormContent() {
 
                     {/* Yaro User ID */}
                     <div>
-                        <label className="text-xs font-semibold text-white/90 mb-1.5 block">
-                            Yaro User ID *
-                        </label>
-                        <input
-                            type="text"
-                            required
-                            placeholder="e.g. YR100852 or 50021"
+                        <YaroIdField
                             value={form.meethiChatId}
-                            onChange={e => setForm({ ...form, meethiChatId: e.target.value })}
-                            className="w-full bg-white/20 border border-white/30 text-white placeholder-white/50 rounded-full px-5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
+                            accentFocusClass="focus:ring-amber-400"
+                            onChange={(val, state) => {
+                                setForm(prev => ({ ...prev, meethiChatId: val }));
+                                setYaroIdVerified(Boolean(state?.isVerified));
+                            }}
                         />
                     </div>
 
@@ -434,10 +438,10 @@ function HostFormContent() {
                         </button>
                         <button
                             type="submit"
-                            disabled={submitting}
-                            className="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold px-10 py-2.5 rounded-full text-sm transition-all shadow-lg shadow-orange-500/40 disabled:opacity-50"
+                            disabled={submitting || !yaroIdVerified}
+                            className="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold px-10 py-2.5 rounded-full text-sm transition-all shadow-lg shadow-orange-500/40 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                            {submitting ? 'Submitting...' : 'Submit Form'}
+                            {submitting ? 'Submitting...' : !yaroIdVerified ? 'Check Yaro ID to Submit' : 'Submit Form'}
                         </button>
                     </div>
 

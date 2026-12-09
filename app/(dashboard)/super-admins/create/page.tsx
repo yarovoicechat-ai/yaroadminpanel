@@ -10,11 +10,13 @@ import { toast } from 'sonner';
 import { ShieldCheck, User, Phone, Mail, MapPin, Briefcase, Network, Plus, RefreshCw, Copy, Check } from 'lucide-react';
 import { apiClient } from '@/lib/apiClient';
 import { useAuth } from '@/contexts/AuthContext';
+import { YaroIdField } from '@/components/role-create/YaroIdField';
 
 export default function CreateSuperAdminPage() {
     const router = useRouter();
     const { user: currentUser } = useAuth();
     const [submitting, setSubmitting] = useState(false);
+    const [yaroIdVerified, setYaroIdVerified] = useState(false);
     const [invitationToken, setInvitationToken] = useState(() => Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15));
     const [copied, setCopied] = useState(false);
 
@@ -23,6 +25,7 @@ export default function CreateSuperAdminPage() {
         // Personal
         profilePhoto: '',
         name: '',
+        yaroId: '',
         age: '',
         nickName: '',
         gender: 'female',
@@ -78,8 +81,12 @@ export default function CreateSuperAdminPage() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!form.name || !form.email || !form.phoneNumber) {
-            toast.error("Full Name, Email and Mobile Number are required");
+        if (!form.name || !form.email || !form.phoneNumber || !form.yaroId.trim()) {
+            toast.error("Full Name, Yaro User ID, Email and Mobile Number are required");
+            return;
+        }
+        if (!yaroIdVerified) {
+            toast.error('Please click "Check ID" to verify Yaro ID before submitting.');
             return;
         }
 
@@ -89,6 +96,9 @@ export default function CreateSuperAdminPage() {
                 requestType: "Super Admin Request",
                 data: {
                     ...form,
+                    yaroId: form.yaroId.trim(),
+                    userId: form.yaroId.trim(),
+                    meethiChatId: form.yaroId.trim(),
                     invitationToken,
                     invitedBy: form.invitedBy || currentUser?.name || 'System',
                     createdBy: currentUser?.id || 'self',
@@ -106,6 +116,7 @@ export default function CreateSuperAdminPage() {
                 setForm({
                     profilePhoto: '',
                     name: '',
+                    yaroId: '',
                     age: '',
                     nickName: '',
                     gender: 'female',
@@ -206,6 +217,17 @@ export default function CreateSuperAdminPage() {
                         </CardTitle>
                     </CardHeader>
                     <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div className="md:col-span-3">
+                            <YaroIdField
+                                variant="dashboard"
+                                value={form.yaroId}
+                                accentFocusClass="focus:ring-violet-500"
+                                onChange={(val, state) => {
+                                    handleChange('yaroId', val);
+                                    setYaroIdVerified(Boolean(state?.isVerified));
+                                }}
+                            />
+                        </div>
                         <div>
                             <Label className="text-xs text-slate-400 block mb-1">Profile Photo URL</Label>
                             <Input
@@ -475,11 +497,11 @@ export default function CreateSuperAdminPage() {
                 <div className="flex justify-end">
                     <Button
                         type="submit"
-                        disabled={submitting}
-                        className="bg-gradient-to-r from-violet-600 to-pink-600 hover:from-violet-700 hover:to-pink-700 text-white font-bold h-11 px-8 gap-2"
+                        disabled={submitting || !yaroIdVerified}
+                        className="bg-gradient-to-r from-violet-600 to-pink-600 hover:from-violet-700 hover:to-pink-700 text-white font-bold h-11 px-8 gap-2 disabled:opacity-50"
                     >
                         {submitting && <RefreshCw className="h-4 w-4 animate-spin" />}
-                        Submit Super Admin Request
+                        {!yaroIdVerified ? 'Check Yaro ID to Submit' : 'Submit Super Admin Request'}
                     </Button>
                 </div>
             </form>
