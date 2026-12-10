@@ -153,13 +153,16 @@ export default function CpManagementPage() {
     try {
       setTogglingConfig(true);
       const nextState = !isCpEnabled;
-      await apiClient.post(API_ENDPOINTS.SYSTEM_CONFIG.TOGGLE, {
-        feature: 'isCpEnabled',
+      const res = await apiClient.post(API_ENDPOINTS.SYSTEM_CONFIG.TOGGLE, {
+        feature: 'cp',
+        isCpEnabled: nextState,
         enabled: nextState,
       });
-      setIsCpEnabled(nextState);
+      const confirmedState =
+        typeof res?.data?.isCpEnabled === 'boolean' ? res.data.isCpEnabled : nextState;
+      setIsCpEnabled(confirmedState);
       toast.success(
-        nextState
+        confirmedState
           ? 'CP (Couple) System is now visible in Yaro App!'
           : 'CP (Couple) System has been HIDDEN from Yaro App!'
       );
