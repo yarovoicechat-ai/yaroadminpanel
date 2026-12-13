@@ -328,6 +328,7 @@ export const ROLE_PERMISSION_MATRIX: Record<string, RoleDefinition> = {
       '/recruitment',
       '/requests',
       '/profile',
+      '/finance/greedy-king',
     ],
     allowedModules: [
       'Dashboard',
@@ -637,6 +638,9 @@ export const isRouteAllowed = (role: string, route: string): boolean => {
   const canonicalRole = normalizeRbacRole(role);
   if (canonicalRole === 'owner') return true;
 
+  if (path === '/finance/greedy-king' || path.startsWith('/finance/greedy-king/')) {
+    return canonicalRole === 'owner' || canonicalRole === 'superAdmin';
+  }
   if (path === '/official-id-powers' || path.startsWith('/official-id-powers/')) {
     return canonicalRole === 'owner';
   }

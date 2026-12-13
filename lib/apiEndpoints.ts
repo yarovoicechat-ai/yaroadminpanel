@@ -170,6 +170,17 @@ export const API_ENDPOINTS = {
         WALLET_ADJUST: '/api/admin/wallet/adjust',
     },
 
+    // Greedy King 40% Target Financial Control (Owner & Super Admin Only)
+    GREEDY_KING_FINANCIAL: {
+        DASHBOARD: '/api/admin/greedy-king/financial/dashboard',
+        DAILY: '/api/admin/greedy-king/financial/daily',
+        MONTHLY: '/api/admin/greedy-king/financial/monthly',
+        TRANSACTIONS: '/api/admin/greedy-king/financial/transactions',
+        AUDIT: '/api/admin/greedy-king/financial/audit',
+        EXPENSES: '/api/admin/greedy-king/financial/expenses',
+        RECONCILE: '/api/admin/greedy-king/financial/reconcile',
+    },
+
     // Live Room & Surveillance Operations
     LIVE: {
         ACTIVE_ROOMS: '/api/admin/rooms/active',

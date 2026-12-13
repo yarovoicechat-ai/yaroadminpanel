@@ -219,7 +219,9 @@ export default function UnifiedRoleRequestsPage({
             const byEmailIdx = new Map<string, number>();
             const byIdIdx = new Map<string, number>();
             const rawList: any[] = [];
-            for (const item of [...emsList, ...recList]) {
+            for (const [source, items] of [['ems', emsList], ['recruitment', recList]] as const) {
+              for (const item of items) {
+                const sourcedItem = { ...item, __requestSource: source };
                 const key = String(item?._id || item?.id || '').trim();
                 const emailKey = String(item?.data?.email || item?.data?.officialEmail || item?.applicant?.email || item?.email || '').toLowerCase().trim();
                 const existingIdx =
@@ -247,7 +249,8 @@ export default function UnifiedRoleRequestsPage({
                 const nextIdx = rawList.length;
                 if (key) byIdIdx.set(key, nextIdx);
                 if (emailKey) byEmailIdx.set(emailKey, nextIdx);
-                rawList.push({ ...item });
+                rawList.push(sourcedItem);
+              }
             }
 
             const mapped: UnifiedRequestRow[] = rawList.map((item: any, idx: number) => {
@@ -485,11 +488,15 @@ export default function UnifiedRoleRequestsPage({
     const handleApproveOrReject = async (row: UnifiedRequestRow, approve: boolean) => {
         setActionLoadingId(row.id);
         try {
-            const endpoint = `/api/ems/requests/${row.id}/${approve ? 'approve' : 'reject'}`;
             const payload = approve
                 ? { comments: `Approved by ${currentUser?.name || 'Admin'}` }
                 : { reason: `Rejected by ${currentUser?.name || 'Admin'}`, comments: 'Application rejected' };
-            const res = await apiClient.post(endpoint, payload);
+            const res = row.rawItem?.__requestSource === 'recruitment'
+                ? await apiClient.patch(`/api/recruitment/admin/applications/${encodeURIComponent(row.id)}/status`, {
+                    status: approve ? 'approved' : 'rejected',
+                    note: approve ? payload.comments : payload.reason,
+                  })
+                : await apiClient.post(`/api/ems/requests/${encodeURIComponent(row.id)}/${approve ? 'approve' : 'reject'}`, payload);
             if (res?.success || res?.data) {
                 toast.success(approve ? `${roleTitle} approved!` : `${roleTitle} rejected.`);
                 const credData = res?.data?.generatedCredentials || res?.data?.credentials || res?.data?.account || null;
@@ -735,7 +742,7 @@ export default function UnifiedRoleRequestsPage({
 
             {/* 19-Column Enterprise Table (100% Parity with Host Request Page) */}
             <div className="rounded-2xl bg-slate-900/80 border border-slate-800 overflow-hidden">
-                <div className="overflow-x-auto">
+                <div className="max-h-[50vh] overflow-auto overscroll-contain">
                     <table className="w-full text-left text-xs">
                         <thead className="bg-slate-950/90 text-slate-400 uppercase tracking-wider text-[11px] border-b border-slate-800">
                             <tr>
@@ -1026,7 +1033,7 @@ export default function UnifiedRoleRequestsPage({
             {/* Full Applicant Details Modal */}
             {selectedReq ? (
                 <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-                    <div className="w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-2xl bg-slate-900 border border-slate-700 p-6 space-y-5">
+                    <div className="w-full max-w-2xl max-h-[50vh] overflow-y-auto overscroll-contain rounded-2xl bg-slate-900 border border-slate-700 p-6 space-y-5">
                         <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                             <div>
                                 <h3 className="text-lg font-bold text-white">{selectedReq.name}</h3>

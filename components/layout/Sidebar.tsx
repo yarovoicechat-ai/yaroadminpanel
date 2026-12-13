@@ -516,8 +516,16 @@ const adminSidebarSections: SidebarSection[] = [
             { name: 'Migration History', href: '/owner/migration-history', icon: History, category: 'Dashboard', ownerOnly: true },
             { name: 'Room PK Management', href: '/room-pk', icon: Swords, category: 'Dashboard' },
             { name: 'Video Access Management', href: '/video-access', icon: Video, category: 'Dashboard' },
+            { name: 'Greedy King Financial Control', href: '/finance/greedy-king', icon: Crown, category: 'Dashboard', allowedRoles: ['owner', 'superAdmin'] },
             { name: 'Finance & Wallet Ledger', href: '/finance/ledger', icon: DollarSign, category: 'Dashboard' },
             { name: 'Compliance & GDPR', href: '/compliance', icon: ShieldCheck, category: 'Dashboard' }
+        ]
+    },
+    {
+        title: 'Greedy King Financial',
+        category: 'Dashboard',
+        items: [
+            { name: 'Greedy King Financial Control', href: '/finance/greedy-king', icon: Crown, category: 'Dashboard', allowedRoles: ['owner', 'superAdmin'] },
         ]
     },
     {
