@@ -71,6 +71,7 @@ export interface HostRequestData {
     experience?: string;
     skills?: string[];
     status: HostStatusType;
+    requestSource?: 'ems' | 'recruitment';
     timeline: TimelineEvent[];
     hostCode?: string;
     agencyName?: string;
@@ -251,7 +252,8 @@ export default function HostRequestsPage() {
             const recItems = recRes.status === 'fulfilled' ? extractRequestRecords(recRes.value) : [];
             const seenKeys = new Set<string>();
             const items: any[] = [];
-            for (const rawItem of [...emsItems, ...recItems]) {
+            for (const [source, list] of [['ems', emsItems], ['recruitment', recItems]] as const) {
+              for (const rawItem of list) {
                 const rawEmail = String(rawItem?.data?.email || rawItem?.applicant?.email || rawItem?.email || '').toLowerCase().trim();
                 const rawId = String(rawItem?._id || rawItem?.id || rawItem?.applicationId || '').trim();
                 if ((rawId && seenKeys.has(rawId)) || (rawEmail && seenKeys.has(`e:${rawEmail}`))) continue;
@@ -259,9 +261,10 @@ export default function HostRequestsPage() {
                 if (rawEmail) seenKeys.add(`e:${rawEmail}`);
                 items.push(
                     rawItem?.data
-                        ? rawItem
+                        ? { ...rawItem, __requestSource: source }
                         : {
                             ...rawItem,
+                            __requestSource: source,
                             data: {
                                 ...(rawItem?.roleData || {}),
                                 ...(rawItem?.applicant || {}),
@@ -272,6 +275,7 @@ export default function HostRequestsPage() {
                             },
                         }
                 );
+              }
             }
             const apiData: HostRequestData[] = items.map((item: any, idx: number) => {
                     const d = item.data || {};
@@ -350,6 +354,7 @@ export default function HostRequestsPage() {
                         hostCode: d.hostCode || d.specialCode || '',
                         agencyName: d.agencyName || d.agencyCode || 'Independent',
                         extraFormFields,
+                        requestSource: item.__requestSource || (item.requestType ? 'ems' : 'recruitment'),
                         timeline: item.timeline || [
                             { id: '1', title: 'Host Application Received', description: 'Application & Voice Audition uploaded', timestamp: item.createdAt || new Date().toISOString(), actor: 'System', type: 'submission' }
                         ]
@@ -588,12 +593,16 @@ export default function HostRequestsPage() {
 
         setIsSubmittingAction(true);
         try {
-            const endpoint = `/api/ems/requests/${req.id}/${isAccept ? 'approve' : 'reject'}`;
             const payload = isAccept
                 ? { comments: actionRemarks || 'Approved & Activated Host', hostCode: assignedCode }
                 : { reason: (selectedRejectReason || actionRemarks || '').trim(), comments: actionRemarks || `Rejected: ${selectedRejectReason}` };
 
-            const response = await apiClient.post(endpoint, payload);
+            const response = req.requestSource === 'recruitment'
+                ? await apiClient.patch(`/api/recruitment/admin/applications/${req.id}/status`, {
+                    status: isAccept ? 'approved' : 'rejected',
+                    note: isAccept ? payload.comments : payload.reason,
+                  })
+                : await apiClient.post(`/api/ems/requests/${req.id}/${isAccept ? 'approve' : 'reject'}`, payload);
 
             if (response.success) {
                 if (isAccept && response.data?.generatedCredentials) {
